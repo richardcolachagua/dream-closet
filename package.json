@@ -65,7 +65,10 @@
     "test:search-execution:local": "firebase emulators:exec --project demo-dream-closet-execution --only firestore \"npm run test:search-execution:emulator\"",
     "test:search-backend": "node --test tests/unit/searchBackend.test.cjs",
     "test:search-frontend": "react-scripts test --watchAll=false --runInBand --runTestsByPath src/features/search/services/searchOperation.test.js src/features/search/services/searchSession.test.js src/features/search/services/fetchSearchResults.test.js src/features/search/hooks/useCallableSearch.test.js",
-    "test:ui-polish": "react-scripts test --watchAll=false --runInBand --runTestsByPath src/features/search/components/SearchQuotaSummary.test.jsx src/features/onboarding/components/GenderStep.test.jsx"
+    "test:ui-polish": "react-scripts test --watchAll=false --runInBand --runTestsByPath src/features/search/components/SearchQuotaSummary.test.jsx src/features/onboarding/components/GenderStep.test.jsx",
+    "test:search-attributes": "node --test tests/unit/inferProductAttributes.test.cjs",
+    "emulators:persist": "firebase emulators:start --project dream-closet-4d254 --only functions,firestore,auth --import=./.emulator-data --export-on-exit=./.emulator-data",
+    "dev:persist": "concurrently --kill-others \"npm run emulators:persist\" \"npm start\""
   },
   "browserslist": {
     "production": [

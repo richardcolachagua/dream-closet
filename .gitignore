@@ -39,3 +39,5 @@ yarn-error.log*
 functions/.env
 functions/.env.*
 !functions/.env.example
+.emulator-data/
+firebase-export-*/
