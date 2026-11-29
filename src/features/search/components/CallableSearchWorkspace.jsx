@@ -61,6 +61,12 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
   const response = search.response;
   const busy = search.loading;
   const exhausted = search.quota?.remaining === 0 && !search.quota?.unlimited;
+  const retailerSourceCount = new Set(
+    (response?.results || [])
+      .filter((result) => result?.linkType !== "marketplace")
+      .map((result) => String(result?.source || "").trim().toLowerCase())
+      .filter((source) => source && source !== "unknown"),
+  ).size;
   const gender = allGenders ? "" : profile?.onboarding?.gender || "";
   const visibleFilters = response
     ? search.responsePayload?.filters || filters
@@ -337,6 +343,7 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
                   total={response?.total || 0}
                   totalScope={response?.totalScope}
                   visibleCount={response?.results?.length || 0}
+                  retailerSourceCount={retailerSourceCount}
                   viewMode={viewMode}
                   onViewChange={setViewMode}
                 />

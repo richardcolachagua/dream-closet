@@ -11,9 +11,19 @@ test("provider windows show loaded count rather than a global total", () => {
 
 test("one loaded result uses singular wording", () => {
   render(
-    <SearchSortBar total={1} visibleCount={1} totalScope="provider-window" />,
+    <SearchSortBar
+      total={1}
+      visibleCount={1}
+      totalScope="provider-window"
+      retailerSourceCount={1}
+    />,
   );
   expect(screen.getByText("1 result loaded")).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "1 retailer source represented in this loaded result window.",
+    ),
+  ).toBeInTheDocument();
 });
 
 test("existing known-total consumers retain their presentation", () => {

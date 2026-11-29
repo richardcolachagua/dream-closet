@@ -23,6 +23,10 @@ function fixture({ a = [], b = [], filter = (x) => x } = {}) {
     "../providers/realTimeProductProvider": {
       searchRealTimeProducts: provider(b, "realtime"),
     },
+    "../providers/brightDataProvider": {
+      isBrightDataEnabled: () => false,
+      searchBrightDataProducts: async () => ({ products: [], pending: false }),
+    },
     "../normalization/normalizeProducts": {
       normalizeCombinedResults: (x, y) => [...x, ...y],
     },
@@ -31,6 +35,7 @@ function fixture({ a = [], b = [], filter = (x) => x } = {}) {
     },
     "../filtering/applyProductFilters": { applyProductFilters: filter },
     "../filtering/sortProducts": { sortProducts: (x) => x },
+    "../filtering/rankProducts": { rankProducts: (x) => x },
   };
   const sandbox = {
     module: { exports: {} },

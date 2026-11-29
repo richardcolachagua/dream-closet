@@ -1,6 +1,21 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "brightDataSearchCache",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "status", "order": "ASCENDING"},
+        {"fieldPath": "nextPollAtMs", "order": "ASCENDING"}
+      ]
+    }
+  ],
   "fieldOverrides": [
+    {
+      "collectionGroup": "brightDataSearchCache",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
     {
       "collectionGroup": "reservations",
       "fieldPath": "expiresAtMs",

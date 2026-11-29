@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const runtime = require('../../functions/search/services/providerExecution');
 const {runProvider, requireProductArray} = runtime;
 const {buildSearchQuery} = require('../../functions/search/utils/buildSearchQuery');
+const {rankProducts} = require('../../functions/search/filtering/rankProducts');
 const {mapSortForAsos, mapSortForRealtime} =
   require('../../functions/search/utils/sortMappings');
 
@@ -97,9 +98,20 @@ test('health contains only allowlisted values', async () => {
   assert.equal(result.health.httpStatus, 429);
   assert.ok(!JSON.stringify(result).includes('SECRET'));
   assert.deepEqual(Object.keys(result.health).sort(), [
-    'durationMs', 'httpStatus', 'normalizedCount', 'outcome', 'provider',
-    'receivedCount', 'rejectedCount',
+    'durationMs', 'httpStatus', 'normalizedCount', 'outcome', 'pending',
+    'provider', 'receivedCount', 'rejectedCount',
   ]);
+});
+test('pending providers return an empty or stale result without failing the search', async () => {
+  const result = await run(async () => ({
+    products: [{id: 'cached'}],
+    pending: true,
+  }));
+  assert.equal(result.status, 'fulfilled');
+  assert.equal(result.pending, true);
+  assert.equal(result.value[0].id, 'cached');
+  assert.equal(result.health.outcome, 'success');
+  assert.equal(result.health.pending, true);
 });
 test('runner clears timer after successful completion', async () => {
   let cleared = false;
@@ -174,12 +186,17 @@ test('aggregation preserves partial success and emits sanitized health', async (
     '../providers/realTimeProductProvider': {
       searchRealTimeProducts: async () => [{id: 'ok'}],
     },
+    '../providers/brightDataProvider': {
+      isBrightDataEnabled: () => false,
+      searchBrightDataProducts: async () => ({products: [], pending: false}),
+    },
     '../normalization/normalizeProducts': {
       normalizeCombinedResults: (a, b) => [...a, ...b],
     },
     '../filtering/applyProductFilters': {applyProductFilters: (items) => items},
     '../filtering/dedupeProducts': {dedupeProducts: (items) => items},
     '../filtering/sortProducts': {sortProducts: (items) => items},
+    '../filtering/rankProducts': {rankProducts},
     './providerExecution': runtime,
   };
   const {performSearch} = load('services/performSearch.js', deps, {
@@ -189,5 +206,88 @@ test('aggregation preserves partial success and emits sanitized health', async (
   assert.equal(result.results.length, 1);
   assert.equal(result.warnings.length, 1);
   assert.equal(result.ordering.asos, 'provider-default-unverified');
+  assert.equal(result.ordering.combined, 'local-query-match-v1');
+  assert.equal(result.coverage.uniqueProducts, 1);
   assert.ok(!JSON.stringify(messages).includes('SECRET'));
+});
+
+test('combined relevance ranking promotes title matches across providers', async () => {
+  const dependencies = {
+    '../providers/asosProvider': {
+      searchAsos: async () => [
+        {id: 'weak', name: 'White wool sweater', source: 'ASOS'},
+      ],
+    },
+    '../providers/realTimeProductProvider': {
+      searchRealTimeProducts: async () => [
+        {id: 'strong', name: 'Black denim jacket', source: 'Store A'},
+      ],
+    },
+    '../providers/brightDataProvider': {
+      isBrightDataEnabled: () => false,
+      searchBrightDataProducts: async () => ({products: [], pending: false}),
+    },
+    '../normalization/normalizeProducts': {
+      normalizeCombinedResults: (asos, realtime) => [...asos, ...realtime],
+    },
+    '../filtering/applyProductFilters': {applyProductFilters: (items) => items},
+    '../filtering/dedupeProducts': {dedupeProducts: (items) => items},
+    '../filtering/sortProducts': {sortProducts: (items) => items},
+    '../filtering/rankProducts': {rankProducts},
+    './providerExecution': runtime,
+  };
+  const {performSearch} = load(
+      'services/performSearch.js',
+      dependencies,
+      {console: {error() {}, info() {}}},
+  );
+
+  const result = await performSearch({query: 'black denim jacket'});
+
+  assert.equal(result.results[0].id, 'strong');
+  assert.equal(result.results[1].id, 'weak');
+  assert.equal(result.coverage.retailerSourceCount, 2);
+});
+
+test('Google Shopping cache results are aggregated and pending work is surfaced', async () => {
+  const dependencies = {
+    '../providers/asosProvider': {searchAsos: async () => []},
+    '../providers/realTimeProductProvider': {
+      searchRealTimeProducts: async () => [],
+    },
+    '../providers/brightDataProvider': {
+      isBrightDataEnabled: () => true,
+      searchBrightDataProducts: async () => ({
+        products: [{
+          id: 'brightdata-1',
+          source: 'Example Store',
+          linkType: 'marketplace',
+        }],
+        pending: true,
+      }),
+    },
+    '../normalization/normalizeProducts': {
+      normalizeCombinedResults: (asos, realtime) => [...asos, ...realtime],
+    },
+    '../filtering/applyProductFilters': {applyProductFilters: (items) => items},
+    '../filtering/dedupeProducts': {dedupeProducts: (items) => items},
+    '../filtering/sortProducts': {sortProducts: (items) => items},
+    '../filtering/rankProducts': {rankProducts},
+    './providerExecution': runtime,
+  };
+  const {performSearch} = load(
+      'services/performSearch.js',
+      dependencies,
+      {console: {error() {}, info() {}}},
+  );
+  const result = await performSearch({
+    query: 'linen shirt',
+    brightDataDb: {collection() {}},
+  });
+
+  assert.equal(result.results[0].id, 'brightdata-1');
+  assert.equal(result.sources.brightdata, 1);
+  assert.equal(result.coverage.retailerSourceCount, 0);
+  assert.ok(result.warnings.some((warning) =>
+    warning.includes('still being prepared')));
 });

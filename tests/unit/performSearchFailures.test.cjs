@@ -24,6 +24,10 @@ const fixture = ({
     "../providers/realTimeProductProvider": {
       searchRealTimeProducts: provider(realtime),
     },
+    "../providers/brightDataProvider": {
+      isBrightDataEnabled: () => false,
+      searchBrightDataProducts: async () => ({ products: [], pending: false }),
+    },
     "../normalization/normalizeProducts": {
       normalizeCombinedResults: (a, b) => {
         calls.normalize += 1;
@@ -33,6 +37,7 @@ const fixture = ({
     "../filtering/applyProductFilters": { applyProductFilters: filter },
     "../filtering/dedupeProducts": { dedupeProducts: (items) => items },
     "../filtering/sortProducts": { sortProducts: (items) => items },
+    "../filtering/rankProducts": { rankProducts: (items) => items },
   };
   const sandbox = {
     module: { exports: {} },
