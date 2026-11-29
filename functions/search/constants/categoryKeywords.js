@@ -2,6 +2,9 @@ module.exports = {
   outerwear: [
     'jacket',
     'coat',
+    'raincoat',
+    'overcoat',
+    'anorak',
     'blazer',
     'parka',
     'trench',
@@ -19,6 +22,7 @@ module.exports = {
     'camisole',
     'sweater',
     'hoodie',
+    'hoody',
     'cardigan',
     'knit',
     'polo',

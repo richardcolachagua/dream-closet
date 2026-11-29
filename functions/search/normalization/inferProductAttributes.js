@@ -52,14 +52,13 @@ const inferAvailability = (value = {}) => {
       'outofstock',
       'unavailable',
       'sold out',
+      'soldout',
+      'discontinued',
       'not available',
       'not in stock',
     ])
   ) {
     return 'outofstock';
-  }
-  if (includesKeyword(availability, ['not', 'no', 'unknown'])) {
-    return 'unknown';
   }
   if (includesKeyword(availability, ['in stock', 'instock', 'available'])) {
     return 'instock';
