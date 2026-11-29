@@ -73,6 +73,20 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
     };
   }, []);
 
+  const urlCleaned = useRef(false);
+  useEffect(() => {
+    if (urlCleaned.current) return;
+    urlCleaned.current = true;
+    const params = new URLSearchParams(location.search);
+    if (!params.has("page")) return;
+    params.delete("page");
+    const value = params.toString();
+    navigate(
+      { pathname: location.pathname, search: value ? `?${value}` : "" },
+      { replace: true },
+    );
+  }, [location.pathname, location.search, navigate]);
+
   const updateUrl = (payload) => {
     const value = buildSearchStateQuery({
       query: payload.query,
@@ -218,6 +232,13 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
                       ? "Your new-search allowance is used up. Existing results are still available."
                       : "Start a new search, or use filters to refine your existing results."}
                   </Typography>
+                  {initial.query && !search.hasSearched && !exhausted && (
+                    <Typography variant="body2" color="text.secondary">
+                      Results from a shared or refreshed page aren't saved.
+                      Pressing New search will run this search again and use one
+                      of your daily searches.
+                    </Typography>
+                  )}
                   <Stack
                     direction={{ xs: "column", sm: "row" }}
                     spacing={1}
