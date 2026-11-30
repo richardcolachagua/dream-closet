@@ -62,6 +62,10 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
   const alive = useRef(false);
   const autoGreetingChecked = useRef(false);
   const registered = !user.isAnonymous;
+  const firstName =
+    String(profile?.firstName || user.displayName || "")
+      .trim()
+      .split(/\s+/)[0] || "";
   const search = useCallableSearch(searchIdentity(user));
   const response = search.response;
   const busy = search.loading;
@@ -199,6 +203,19 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
         >
           <Stack spacing={3}>
             <Box>
+              {registered && firstName && (
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    color: colors.accent,
+                    fontWeight: 800,
+                    letterSpacing: "0.02em",
+                    mb: 0.5,
+                  }}
+                >
+                  {firstName}'s closet
+                </Typography>
+              )}
               <Typography
                 variant="h4"
                 component="h1"

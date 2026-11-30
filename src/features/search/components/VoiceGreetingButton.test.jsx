@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -52,6 +53,9 @@ test("speaks the personalized greeting only after the user activates it", async 
 
   const button = await screen.findByRole("button", { name: "Hear greeting" });
   expect(synthesis.speak).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole("group", { name: "Voice greeting for Richard" }),
+  ).toBeTruthy();
 
   fireEvent.click(button);
 
@@ -59,7 +63,20 @@ test("speaks the personalized greeting only after the user activates it", async 
   expect(synthesis.speak.mock.calls[0][0].text).toBe(
     "Hello, Richard, what are we adding to your closet today?",
   );
+  const utterance = synthesis.speak.mock.calls[0][0];
   expect(screen.getByRole("button", { name: "Stop greeting" })).toBeTruthy();
+  expect(
+    screen.queryByText(
+      "Hello, Richard, what are we adding to your closet today?",
+    ),
+  ).toBeNull();
+
+  act(() => utterance.onend());
+
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Hear greeting" })).toBeTruthy();
+  });
+  expect(screen.queryByRole("status")).toBeNull();
 });
 
 test("automatically greets after a fresh login when requested", async () => {
@@ -73,7 +90,10 @@ test("automatically greets after a fresh login when requested", async () => {
   expect(synthesis.speak.mock.calls[0][0].text).toBe(
     "Hello, Richard, what are we adding to your closet today?",
   );
-  expect(screen.getByText("Welcome, Richard")).toBeTruthy();
+  expect(screen.queryByText("Welcome, Richard")).toBeNull();
+  expect(
+    screen.queryByText("Hello, Richard, what are we adding to your closet today?"),
+  ).toBeNull();
 });
 
 test("offers manual playback when the browser blocks automatic speech", async () => {
@@ -84,7 +104,9 @@ test("offers manual playback when the browser blocks automatic speech", async ()
   await waitFor(() => {
     expect(synthesis.speak).toHaveBeenCalledTimes(1);
   });
-  synthesis.speak.mock.calls[0][0].onerror({ error: "not-allowed" });
+  act(() => {
+    synthesis.speak.mock.calls[0][0].onerror({ error: "not-allowed" });
+  });
 
   expect(
     await screen.findByText(/blocked automatic speech/i),
@@ -120,7 +142,7 @@ test("reports unsupported speech playback without rendering a dead control", asy
   render(<VoiceGreetingButton name="Richard" />);
 
   const status = await screen.findByRole("status");
-  expect(status.textContent).toMatch(/isn’t available in this browser/i);
+  expect(status.textContent).toMatch(/isn’t supported in this browser/i);
   expect(screen.queryByRole("button")).toBeNull();
 });
 

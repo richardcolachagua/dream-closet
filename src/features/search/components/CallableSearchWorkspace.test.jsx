@@ -60,12 +60,15 @@ function LocationProbe() {
   );
 }
 
-const renderAt = (url) =>
+const renderAt = (
+  url,
+  profile = { onboarding: { gender: "" } },
+) =>
   render(
     <MemoryRouter initialEntries={[url]}>
       <CallableSearchWorkspace
         user={user}
-        profile={{ onboarding: { gender: "" } }}
+        profile={profile}
       />
       <LocationProbe />
     </MemoryRouter>,
@@ -157,6 +160,16 @@ describe("deep link to a later results page", () => {
         "/onboarding/profile",
       );
     });
+  });
+
+  test("shows the registered user's name outside the voice control", () => {
+    renderAt("/searchpage", {
+      firstName: "James",
+      onboarding: { gender: "" },
+    });
+
+    expect(screen.getByText("James's closet")).toBeTruthy();
+    expect(screen.getByTestId("voice-mode")).toBeTruthy();
   });
 
   test("autoplays the greeting only when a login left one pending", async () => {

@@ -18,7 +18,6 @@ export default function VoiceGreetingButton({
 }) {
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState("");
-  const [status, setStatus] = useState("");
   const utteranceRef = useRef(null);
   const autoStartTimer = useRef(null);
   const autoAttempted = useRef(false);
@@ -50,7 +49,6 @@ export default function VoiceGreetingButton({
       if (!supported) return;
 
       setError("");
-      setStatus("");
       if (speaking) {
         try {
           window.speechSynthesis.cancel();
@@ -60,7 +58,6 @@ export default function VoiceGreetingButton({
           }
           utteranceRef.current = null;
           setSpeaking(false);
-          setStatus("Greeting stopped.");
         } catch {
           setError("Voice playback couldn’t stop. Refresh the page to stop it.");
         }
@@ -77,15 +74,10 @@ export default function VoiceGreetingButton({
             autoStartTimer.current = null;
           }
         };
-        utterance.onstart = () => {
-          clearAutoStartTimer();
-          setStatus("Playing your greeting.");
-        };
         utterance.onend = () => {
           clearAutoStartTimer();
           utteranceRef.current = null;
           setSpeaking(false);
-          setStatus("Greeting finished.");
         };
         utterance.onerror = (event) => {
           clearAutoStartTimer();
@@ -118,7 +110,6 @@ export default function VoiceGreetingButton({
           }, 6000);
         }
         setSpeaking(true);
-        setStatus(automatic ? "Starting your greeting." : "Playing your greeting.");
       } catch {
         utteranceRef.current = null;
         setSpeaking(false);
@@ -171,12 +162,15 @@ export default function VoiceGreetingButton({
   }
 
   return (
-    <Stack spacing={1}>
+    <Stack
+      spacing={1}
+      role="group"
+      aria-label={`Voice greeting for ${greetingName}`}
+    >
       <Stack
         direction="row"
         spacing={1.5}
         alignItems="center"
-        aria-label="Personalized voice greeting"
       >
         <Box
           aria-hidden="true"
@@ -211,14 +205,6 @@ export default function VoiceGreetingButton({
             />
           ))}
         </Box>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, lineHeight: 1.35 }}>
-            Welcome, {greetingName}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {greeting}
-          </Typography>
-        </Box>
         {supported ? (
           <IconButton
             onClick={() => speakGreeting(false)}
@@ -242,22 +228,11 @@ export default function VoiceGreetingButton({
             color="text.secondary"
             sx={{ maxWidth: 220 }}
           >
-            Voice playback isn’t available in this browser. Your greeting is
-            shown here; try a browser with speech support to hear it.
+            Voice playback isn’t supported in this browser. Try a browser with
+            speech support to hear your greeting.
           </Typography>
         )}
       </Stack>
-      {status && supported && (
-        <Typography
-          variant="caption"
-          role="status"
-          aria-live="polite"
-          color="text.secondary"
-          sx={{ pl: 5.5 }}
-        >
-          {status}
-        </Typography>
-      )}
       {error && <Alert severity="error">{error}</Alert>}
     </Stack>
   );
