@@ -45,6 +45,7 @@ function SearchPageHeader() {
   };
 
   const navButtons = [
+    { label: "Search", to: ROUTES.SEARCH },
     { label: "Saved", to: ROUTES.SAVED },
     { label: "Profile", to: ROUTES.PROFILE },
   ];

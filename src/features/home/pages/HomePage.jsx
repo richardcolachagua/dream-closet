@@ -9,6 +9,8 @@ import {
 } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { Link as RouterLink } from "react-router-dom";
+import { ROUTES } from "../../../app/routes/routePaths";
+import { useAuth } from "../../auth/AuthContext";
 import Header from "../../../shared/ui/navigation/PublicHeader.jsx";
 import Footer from "../../../shared/ui/navigation/Footer.jsx";
 import SearchHeroDemo from "../components/SearchHeroDemo.jsx";
@@ -32,6 +34,8 @@ import {
 const defaultTheme = createTheme();
 
 function HomePage() {
+  const { isRegistered, loading: authLoading } = useAuth();
+
   return (
     <ThemeProvider theme={defaultTheme}>
       <CssBaseline />
@@ -85,24 +89,28 @@ function HomePage() {
                     build a smarter shopping experience around your taste.
                   </Typography>
 
-                  <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
-                    <Button
-                      component={RouterLink}
-                      to="/freesearchpage"
-                      variant="contained"
-                      sx={primaryButtonSx}
-                    >
-                      Try a free search
-                    </Button>
-                    <Button
-                      component={RouterLink}
-                      to="/signuppage"
-                      variant="outlined"
-                      sx={secondaryButtonSx}
-                    >
-                      Create your account
-                    </Button>
-                  </Stack>
+                  {!authLoading && (
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
+                      <Button
+                        component={RouterLink}
+                        to={isRegistered ? ROUTES.SEARCH : ROUTES.FREE_SEARCH}
+                        variant="contained"
+                        sx={primaryButtonSx}
+                      >
+                        {isRegistered ? "Open your search" : "Try a free search"}
+                      </Button>
+                      {!isRegistered && (
+                        <Button
+                          component={RouterLink}
+                          to={ROUTES.SIGNUP}
+                          variant="outlined"
+                          sx={secondaryButtonSx}
+                        >
+                          Create your account
+                        </Button>
+                      )}
+                    </Stack>
+                  )}
 
                   <Box sx={{ width: "100%", maxWidth: 760, pt: 1 }}>
                     <SearchHeroDemo />

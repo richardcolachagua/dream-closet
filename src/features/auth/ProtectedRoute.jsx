@@ -49,9 +49,15 @@ export const ProtectedRoute = ({
   }
 
   if (inverse) {
-    if (isRegistered && hasProfile) {
+    if (isRegistered) {
       return (
-        <Navigate to={redirectPath || DEFAULT_AUTHENTICATED_ROUTE} replace />
+        <Navigate
+          to={
+            redirectPath ||
+            (hasProfile ? DEFAULT_AUTHENTICATED_ROUTE : ROUTES.SETTINGS)
+          }
+          replace
+        />
       );
     }
 
@@ -88,7 +94,13 @@ export const ProtectedRoute = ({
       return <>{children}</>;
     }
 
-    return <Navigate to={ROUTES.LOGIN} replace state={{ from: currentPath }} />;
+    return (
+      <Navigate
+        to={ROUTES.SETTINGS}
+        replace
+        state={{ from: currentPath }}
+      />
+    );
   }
 
   if (roles.length > 0) {

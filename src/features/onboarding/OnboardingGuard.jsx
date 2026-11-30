@@ -51,7 +51,13 @@ export const OnboardingGuard = ({ children }) => {
   const currentPath = buildCurrentPath(location);
 
   if (!hasProfile) {
-    return <Navigate to={ROUTES.LOGIN} replace state={{ from: currentPath }} />;
+    return (
+      <Navigate
+        to={ROUTES.SETTINGS}
+        replace
+        state={{ from: currentPath }}
+      />
+    );
   }
 
   const completed = isOnboardingComplete(onboarding);
