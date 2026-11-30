@@ -117,7 +117,13 @@ function SearchPageHeader() {
               aria-controls="profile-search-mobile-menu"
               aria-haspopup="true"
               onClick={handleOpenNavMenu}
-              sx={{ color: colors.textPrimary }}
+              sx={{
+                color: colors.textPrimary,
+                "&.Mui-focusVisible": {
+                  outline: `3px solid ${colors.accent}`,
+                  outlineOffset: 2,
+                },
+              }}
             >
               <MenuIcon />
             </IconButton>

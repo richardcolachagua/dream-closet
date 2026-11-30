@@ -13,7 +13,7 @@ function ColorFilterGroup({
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(42px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fill, minmax(44px, 1fr))",
           gap: 1,
           maxWidth: 320,
         }}
@@ -31,8 +31,8 @@ function ColorFilterGroup({
                 aria-pressed={isSelected}
                 aria-label={`Filter by ${option.label}`}
                 sx={{
-                  width: 42,
-                  height: 42,
+                  width: 44,
+                  height: 44,
                   borderRadius: "999px",
                   border: isSelected
                     ? `2px solid ${colors.accent}`
@@ -52,6 +52,8 @@ function ColorFilterGroup({
                     transform: "scale(1.06)",
                   },
                   "&:focus-visible": {
+                    outline: `3px solid ${colors.accent}`,
+                    outlineOffset: 2,
                     boxShadow: `0 0 0 4px ${colors.accentSoft}`,
                     borderColor: colors.accent,
                   },

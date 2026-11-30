@@ -144,7 +144,29 @@ function AccountPreferencesCard({ initialEmailOptIn = true, onSave }) {
             <Switch
               checked={emailOptIn}
               onChange={(event) => setEmailOptIn(event.target.checked)}
-              color="primary"
+              inputProps={{
+                "aria-label": "Receive optional marketing and product news",
+                role: "switch",
+              }}
+              sx={{
+                "& .MuiSwitch-thumb": {
+                  bgcolor: colors.textPrimary,
+                },
+                "& .MuiSwitch-track": {
+                  bgcolor: colors.borderStrong,
+                  opacity: 1,
+                },
+                "& .MuiSwitch-switchBase.Mui-checked": {
+                  color: colors.accent,
+                  "& + .MuiSwitch-track": {
+                    bgcolor: colors.accent,
+                    opacity: 0.6,
+                  },
+                },
+                "& .MuiSwitch-switchBase.Mui-focusVisible .MuiSwitch-thumb": {
+                  boxShadow: `0 0 0 4px ${colors.accentSoft}`,
+                },
+              }}
             />
           </Stack>
         </Box>

@@ -308,7 +308,7 @@ function ProfileEditor({ user, profile }) {
         </Stack>
       </Box>
       <Box>
-        <Typography variant="h5" gutterBottom>
+        <Typography fontWeight={800} variant="h5" gutterBottom>
           Account settings
         </Typography>
         <Button
@@ -320,7 +320,9 @@ function ProfileEditor({ user, profile }) {
         </Button>
       </Box>
       <Stack spacing={3}>
-        <Typography variant="h4">Style preferences</Typography>
+        <Typography fontWeight={800} variant="h4">
+          Style preferences
+        </Typography>
         <GenderStep
           selectedGender={gender}
           loading={styleBusy}

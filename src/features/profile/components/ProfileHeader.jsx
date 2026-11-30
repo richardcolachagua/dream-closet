@@ -118,11 +118,17 @@ function ProfileHeader() {
           <Box sx={{ display: { xs: "flex", md: "none" }, ml: "auto" }}>
             <IconButton
               size="large"
-              aria-label="open navigation menu"
+              aria-label="Open navigation menu"
               aria-controls="profile-mobile-menu"
               aria-haspopup="true"
               onClick={handleOpenNavMenu}
-              sx={{ color: colors.textPrimary }}
+              sx={{
+                color: colors.textPrimary,
+                "&.Mui-focusVisible": {
+                  outline: `3px solid ${colors.accent}`,
+                  outlineOffset: 2,
+                },
+              }}
             >
               <MenuIcon />
             </IconButton>

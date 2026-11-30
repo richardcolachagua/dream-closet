@@ -60,8 +60,13 @@ function AppliedFiltersChips({
             color: colors.accent,
             fontWeight: 700,
             textTransform: "none",
+            minHeight: 40,
             minWidth: "auto",
             px: 0,
+            "&.Mui-focusVisible": {
+              outline: `3px solid ${colors.accent}`,
+              outlineOffset: 2,
+            },
             "&:hover": {
               bgcolor: "transparent",
               opacity: 0.9,
@@ -77,6 +82,12 @@ function AppliedFiltersChips({
           <Chip
             key={`${chip.key}-${chip.value}`}
             label={formatChipLabel(chip)}
+            clickable={Boolean(onRemoveFilter)}
+            aria-label={
+              onRemoveFilter
+                ? `${formatChipLabel(chip)}; remove filter`
+                : formatChipLabel(chip)
+            }
             onDelete={
               onRemoveFilter
                 ? () => onRemoveFilter(chip.key, chip.value)
@@ -93,6 +104,10 @@ function AppliedFiltersChips({
               },
               "& .MuiChip-deleteIcon:hover": {
                 color: colors.accent,
+              },
+              "&.Mui-focusVisible": {
+                outline: `3px solid ${colors.accent}`,
+                outlineOffset: 2,
               },
             }}
           />

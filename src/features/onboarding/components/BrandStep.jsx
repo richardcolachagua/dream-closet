@@ -3,23 +3,29 @@ import { Box, Button, Chip, Divider, Stack, Typography } from "@mui/material";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import WestRoundedIcon from "@mui/icons-material/WestRounded";
 import { colors } from "../../../shared/ui/theme/designTokens";
+import {
+  ghostButtonSx,
+  primaryButtonSx,
+  secondaryButtonSx,
+} from "../../../shared/ui/theme/componentStyles";
 
 const chipSx = (selected) => ({
   px: 1.2,
   py: 2.35,
   borderRadius: "999px",
-  border: `1px solid ${
-    selected ? "rgba(89,230,219,0.28)" : "rgba(255,255,255,0.10)"
-  }`,
-  backgroundColor: selected
-    ? "rgba(89,230,219,0.16)"
-    : "rgba(255,255,255,0.04)",
-  color: selected ? colors.accent : "rgba(255,255,255,0.9)",
+  border: `1px solid ${selected ? colors.accentBorder : colors.border}`,
+  backgroundColor: selected ? colors.accentSoft : colors.surface2,
+  color: selected ? colors.accent : colors.textPrimary,
   fontWeight: selected ? 800 : 600,
   "&:hover": {
-    backgroundColor: selected
-      ? "rgba(89,230,219,0.20)"
-      : "rgba(255,255,255,0.08)",
+    backgroundColor: selected ? colors.accentSoft : colors.surface3,
+  },
+  "&.Mui-focusVisible": {
+    outline: `3px solid ${colors.accent}`,
+    outlineOffset: 2,
+  },
+  "&.Mui-disabled": {
+    opacity: 0.55,
   },
 });
 
@@ -131,7 +137,11 @@ const BrandMultiSelectStep = ({
                       key={brand}
                       label={brand}
                       clickable
-                      onClick={() => onToggleBrand?.(brand)}
+                      disabled={loading}
+                      aria-pressed={selected}
+                      onClick={
+                        loading ? undefined : () => onToggleBrand?.(brand)
+                      }
                       sx={chipSx(selected)}
                     />
                   );
@@ -163,45 +173,47 @@ const BrandMultiSelectStep = ({
         </Box>
       )}
 
-      <Stack direction="row" spacing={1.5} justifyContent="space-between">
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1.5}
+        alignItems={{ xs: "stretch", sm: "center" }}
+        justifyContent="space-between"
+      >
         {onBack ? (
           <Button
             variant="text"
             onClick={onBack}
+            disabled={loading}
             startIcon={<WestRoundedIcon />}
             sx={{
+              ...ghostButtonSx,
               minHeight: 50,
               px: 3,
               borderRadius: "999px",
-              textTransform: "none",
-              fontWeight: 800,
+              width: { xs: "100%", sm: "auto" },
               color: "rgba(255,255,255,0.74)",
             }}
           >
             Back
           </Button>
-        ) : (
-          <Box />
-        )}
+        ) : null}
 
-        <Stack direction="row" spacing={1.25}>
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={1.25}
+          sx={{ ml: { sm: "auto" } }}
+        >
           {onSkip ? (
             <Button
               variant="outlined"
               onClick={onSkip}
               disabled={loading}
               sx={{
+                ...secondaryButtonSx,
                 minHeight: 50,
                 px: 3,
                 borderRadius: "999px",
-                textTransform: "none",
-                fontWeight: 800,
-                color: "white",
-                borderColor: "rgba(255,255,255,0.14)",
-                "&:hover": {
-                  borderColor: "rgba(255,255,255,0.22)",
-                  backgroundColor: "rgba(255,255,255,0.04)",
-                },
+                width: { xs: "100%", sm: "auto" },
               }}
             >
               {skipLabel}
@@ -215,16 +227,11 @@ const BrandMultiSelectStep = ({
               disabled={loading}
               endIcon={<ArrowForwardRoundedIcon />}
               sx={{
+                ...primaryButtonSx,
                 minHeight: 50,
                 px: 3.25,
                 borderRadius: "999px",
-                textTransform: "none",
-                fontWeight: 800,
-                backgroundColor: colors.accent,
-                color: "#061111",
-                "&:hover": {
-                  backgroundColor: colors.accentHover || "#34cfc0",
-                },
+                width: { xs: "100%", sm: "auto" },
               }}
             >
               {loading ? "Saving..." : finishLabel}

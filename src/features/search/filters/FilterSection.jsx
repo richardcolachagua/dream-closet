@@ -49,9 +49,14 @@ function FilterSection({
               color: colors.accent,
               fontWeight: 700,
               textTransform: "none",
+              minHeight: 40,
               minWidth: "auto",
               px: 0,
               flexShrink: 0,
+              "&.Mui-focusVisible": {
+                outline: `3px solid ${colors.accent}`,
+                outlineOffset: 2,
+              },
               "&:hover": {
                 bgcolor: "transparent",
                 opacity: 0.9,
@@ -77,9 +82,10 @@ function FilterSection({
             <Button
               key={value}
               onClick={() => onToggle?.(value)}
+              aria-pressed={isSelected}
               sx={{
-                minHeight: 38,
-                borderRadius: radius.full || 999,
+                minHeight: 44,
+                borderRadius: radius.pill,
                 px: 1.6,
                 border: `1px solid ${
                   isSelected ? colors.accentBorder : colors.border
@@ -92,6 +98,10 @@ function FilterSection({
                 "&:hover": {
                   bgcolor: isSelected ? colors.accentSoft : colors.surface,
                   borderColor: isSelected ? colors.accentBorder : colors.accent,
+                },
+                "&.Mui-focusVisible": {
+                  outline: `3px solid ${colors.accent}`,
+                  outlineOffset: 2,
                 },
               }}
             >

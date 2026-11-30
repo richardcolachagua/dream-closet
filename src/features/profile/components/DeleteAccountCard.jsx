@@ -25,6 +25,7 @@ import {
 import { auth, functions } from "../../../backend/firebase/firebase";
 import { ROUTES } from "../../../app/routes/routePaths";
 import { colors, radius } from "../../../shared/ui/theme/designTokens";
+import { ghostButtonSx } from "../../../shared/ui/theme/componentStyles";
 
 const cardSx = {
   borderRadius: radius.xl,
@@ -254,6 +255,10 @@ function DeleteAccountCard({ recoveryMode = false }) {
                   borderColor: "#ffb8c0",
                   backgroundColor: "rgba(255,184,192,0.06)",
                 },
+                "&.Mui-focusVisible": {
+                  outline: `3px solid ${colors.accent}`,
+                  outlineOffset: 3,
+                },
               }}
             >
               Delete my account
@@ -336,6 +341,9 @@ function DeleteAccountCard({ recoveryMode = false }) {
                     "&.Mui-focused fieldset": {
                       borderColor: colors.accent,
                     },
+                    "&.Mui-focused": {
+                      boxShadow: `0 0 0 3px ${colors.accentSoft}`,
+                    },
                   },
                   "& .MuiInputLabel-root": {
                     color: "rgba(255,255,255,0.62)",
@@ -378,6 +386,9 @@ function DeleteAccountCard({ recoveryMode = false }) {
                   "&.Mui-focused fieldset": {
                     borderColor: colors.accent,
                   },
+                  "&.Mui-focused": {
+                    boxShadow: `0 0 0 3px ${colors.accentSoft}`,
+                  },
                 },
                 "& .MuiInputLabel-root": {
                   color: "rgba(255,255,255,0.62)",
@@ -396,13 +407,25 @@ function DeleteAccountCard({ recoveryMode = false }) {
           </Stack>
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, pb: 3, pt: 0 }}>
+        <DialogActions
+          sx={{
+            px: { xs: 2, sm: 3 },
+            pb: 3,
+            pt: 0,
+            gap: 1,
+            flexDirection: { xs: "column", sm: "row" },
+            alignItems: { xs: "stretch", sm: "center" },
+            "& > :not(style) ~ :not(style)": {
+              ml: { xs: 0, sm: 1 },
+            },
+          }}
+        >
           <Button
             onClick={handleClose}
             disabled={deleting}
             sx={{
-              textTransform: "none",
-              fontWeight: 700,
+              ...ghostButtonSx,
+              width: { xs: "100%", sm: "auto" },
               color: colors.textSecondary,
             }}
           >
@@ -418,13 +441,26 @@ function DeleteAccountCard({ recoveryMode = false }) {
               (usesPasswordProvider && !currentPassword)
             }
             variant="contained"
+            color="error"
             sx={{
+              minHeight: 48,
+              px: 3,
               textTransform: "none",
               fontWeight: 800,
               borderRadius: radius.md,
+              width: { xs: "100%", sm: "auto" },
               backgroundColor: "#a13544",
               "&:hover": {
                 backgroundColor: "#8b2d3a",
+              },
+              "&.Mui-focusVisible": {
+                outline: `3px solid ${colors.accent}`,
+                outlineOffset: 3,
+              },
+              "&.Mui-disabled": {
+                backgroundColor: "rgba(161,53,68,0.28)",
+                color: "rgba(255,255,255,0.55)",
+                border: "1px solid rgba(255,184,192,0.2)",
               },
             }}
           >

@@ -49,6 +49,9 @@ const fieldSx = {
     "&.Mui-focused fieldset": {
       borderColor: colors.accent,
     },
+    "&.Mui-focused": {
+      boxShadow: `0 0 0 3px ${colors.accentSoft}`,
+    },
   },
   "& .MuiInputBase-input": {
     color: colors.textPrimary,
@@ -150,6 +153,10 @@ function FilterDrawer({
                 color: colors.textPrimary,
                 border: `1px solid ${colors.border}`,
                 bgcolor: colors.surface2,
+                "&.Mui-focusVisible": {
+                  outline: `3px solid ${colors.accent}`,
+                  outlineOffset: 2,
+                },
               }}
             >
               <CloseIcon />
@@ -221,8 +228,13 @@ function FilterDrawer({
                   color: colors.accent,
                   fontWeight: 700,
                   textTransform: "none",
+                  minHeight: 40,
                   minWidth: "auto",
                   px: 0,
+                  "&.Mui-focusVisible": {
+                    outline: `3px solid ${colors.accent}`,
+                    outlineOffset: 2,
+                  },
                   "&:hover": {
                     bgcolor: "transparent",
                     opacity: 0.9,
@@ -308,6 +320,7 @@ function FilterDrawer({
             <Button
               startIcon={<RestartAltIcon />}
               onClick={onClearAll}
+              disabled={activeFilterCount === 0}
               sx={{
                 ...secondaryButtonSx,
                 flex: 1,
