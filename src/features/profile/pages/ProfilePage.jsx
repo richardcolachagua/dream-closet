@@ -254,7 +254,7 @@ function ProfileEditor({ user, profile }) {
   };
   return (
     <Stack spacing={4}>
-      <Typography variant="h3">
+      <Typography variant="h3" sx={{ fontWeight: "bold" }}>
         {fallbackFirstName
           ? `Welcome, ${fallbackFirstName}`
           : "Complete your profile"}
@@ -267,7 +267,9 @@ function ProfileEditor({ user, profile }) {
         sx={panel}
       >
         <Stack spacing={2}>
-          <Typography variant="h5">Update your profile</Typography>
+          <Typography variant="h5" sx={{ fontWeight: "bold" }}>
+            Update your profile
+          </Typography>
           {!fallbackFirstName && (
             <Alert severity="info">
               Add your first name to hear a personalized greeting on the search
