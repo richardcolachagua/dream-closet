@@ -278,6 +278,10 @@ function DeleteAccountCard({ recoveryMode = false }) {
         fullWidth
         maxWidth="sm"
         PaperProps={{
+          role: "dialog",
+          "aria-modal": true,
+          "aria-labelledby": "delete-account-dialog-title",
+          "aria-describedby": "delete-account-dialog-description",
           sx: {
             borderRadius: radius.xl,
             backgroundColor: colors.surface,
@@ -287,13 +291,19 @@ function DeleteAccountCard({ recoveryMode = false }) {
           },
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800, pb: 1.25 }}>
+        <DialogTitle
+          id="delete-account-dialog-title"
+          sx={{ fontWeight: 800, pb: 1.25 }}
+        >
           Confirm account deletion
         </DialogTitle>
 
         <DialogContent>
           <Stack spacing={2}>
-            <Typography sx={{ color: colors.textSecondary, lineHeight: 1.7 }}>
+            <Typography
+              id="delete-account-dialog-description"
+              sx={{ color: colors.textSecondary, lineHeight: 1.7 }}
+            >
               Deleting your account permanently removes:
             </Typography>
 

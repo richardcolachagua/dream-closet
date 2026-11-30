@@ -1,6 +1,6 @@
 import React from "react";
 import { Box, Divider, Typography } from "@mui/material";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { colors } from "../../../shared/ui/theme/designTokens";
 
 const MotionBox = motion(Box);
@@ -11,9 +11,11 @@ const sectionVariants = {
 };
 
 const LegalSection = ({ number, title, children }) => {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
     <MotionBox
-      variants={sectionVariants}
+      variants={shouldReduceMotion ? undefined : sectionVariants}
       sx={{
         mb: 3,
         p: { xs: 2.5, md: 3 },

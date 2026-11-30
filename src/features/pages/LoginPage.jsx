@@ -9,6 +9,7 @@ import {
   Divider,
   IconButton,
   InputAdornment,
+  Link,
   Stack,
   TextField,
   Typography,
@@ -81,6 +82,31 @@ const authCardSx = {
   py: { xs: 2.5, sm: 3.5 },
 };
 
+const authFocusVisibleSx = {
+  "&.Mui-focusVisible": {
+    outline: "3px solid #006b68",
+    outlineOffset: 3,
+  },
+};
+
+const authIconButtonSx = {
+  color: "#111",
+  "&.Mui-focusVisible": {
+    outline: "3px solid #006b68",
+    outlineOffset: 2,
+  },
+};
+
+const authLinkSx = {
+  color: "#006b68",
+  textDecoration: "none",
+  "&:focus-visible": {
+    outline: "3px solid #006b68",
+    outlineOffset: 3,
+    borderRadius: 1,
+  },
+};
+
 const fieldSx = {
   "& .MuiOutlinedInput-root": {
     minHeight: 54,
@@ -92,21 +118,21 @@ const fieldSx = {
       borderColor: "rgba(0,0,0,0.12)",
     },
     "&:hover fieldset": {
-      borderColor: colors.accent,
+      borderColor: "#006b68",
     },
     "&.Mui-focused fieldset": {
-      borderColor: colors.accent,
+      borderColor: "#006b68",
       borderWidth: "2px",
     },
     "&.Mui-focused": {
-      boxShadow: "0 0 0 4px rgba(89,230,219,0.16)",
+      boxShadow: "0 0 0 3px rgba(0,107,104,0.18)",
     },
   },
   "& .MuiInputLabel-root": {
     color: "rgba(0,0,0,0.62)",
   },
   "& .MuiInputLabel-root.Mui-focused": {
-    color: colors.accent,
+    color: "#006b68",
   },
   "& .MuiFormHelperText-root": {
     ml: 0.25,
@@ -114,6 +140,7 @@ const fieldSx = {
 };
 
 const googleButtonSx = {
+  ...authFocusVisibleSx,
   minHeight: 48,
   borderRadius: radius.md,
   textTransform: "none",
@@ -129,6 +156,7 @@ const googleButtonSx = {
 };
 
 const submitButtonSx = {
+  ...authFocusVisibleSx,
   minHeight: 48,
   borderRadius: radius.md,
   textTransform: "none",
@@ -370,6 +398,12 @@ function LoginPage() {
                     onBlur={formik.handleBlur}
                     error={formik.touched.email && Boolean(formik.errors.email)}
                     helperText={formik.touched.email && formik.errors.email}
+                    FormHelperTextProps={{
+                      role:
+                        formik.touched.email && formik.errors.email
+                          ? "alert"
+                          : undefined,
+                    }}
                     sx={fieldSx}
                   />
 
@@ -389,6 +423,12 @@ function LoginPage() {
                     helperText={
                       formik.touched.password && formik.errors.password
                     }
+                    FormHelperTextProps={{
+                      role:
+                        formik.touched.password && formik.errors.password
+                          ? "alert"
+                          : undefined,
+                    }}
                     sx={fieldSx}
                     InputProps={{
                       endAdornment: (
@@ -396,6 +436,7 @@ function LoginPage() {
                           <IconButton
                             onClick={() => setShowPassword((prev) => !prev)}
                             edge="end"
+                            sx={authIconButtonSx}
                             aria-label={
                               showPassword ? "Hide password" : "Show password"
                             }
@@ -409,17 +450,14 @@ function LoginPage() {
                 </Stack>
 
                 <Box sx={{ textAlign: "right", mt: 1.1, mb: 2.5 }}>
-                  <RouterLink
+                  <Link
+                    component={RouterLink}
                     to={ROUTES.FORGOT_PASSWORD}
-                    style={{
-                      color: colors.accent,
-                      textDecoration: "none",
-                      fontWeight: 700,
-                      fontSize: "0.86rem",
-                    }}
+                    underline="none"
+                    sx={{ ...authLinkSx, fontWeight: 700, fontSize: "0.86rem" }}
                   >
                     Forgot password?
-                  </RouterLink>
+                  </Link>
                 </Box>
 
                 <Button
@@ -446,16 +484,14 @@ function LoginPage() {
                 }}
               >
                 Don&apos;t have an account?{" "}
-                <RouterLink
+                <Link
+                  component={RouterLink}
                   to={ROUTES.SIGNUP}
-                  style={{
-                    color: "#111",
-                    fontWeight: 800,
-                    textDecoration: "none",
-                  }}
+                  underline="none"
+                  sx={{ ...authLinkSx, color: "#111", fontWeight: 800 }}
                 >
                   Sign up
-                </RouterLink>
+                </Link>
               </Typography>
             </Box>
           </Container>

@@ -10,6 +10,7 @@ import {
   IconButton,
   InputAdornment,
   LinearProgress,
+  Link,
   Stack,
   TextField,
   Typography,
@@ -89,12 +90,12 @@ const getPasswordStrength = (password) => {
 };
 
 const strengthMeta = [
-  { label: "", color: "transparent" },
-  { label: "Very weak", color: "#ef5350" },
-  { label: "Weak", color: "#fb8c00" },
-  { label: "Fair", color: "#fbc02d" },
-  { label: "Strong", color: "#66bb6a" },
-  { label: "Very strong", color: "#43a047" },
+  { label: "", textColor: "#111" },
+  { label: "Very weak", textColor: "#b71c1c" },
+  { label: "Weak", textColor: "#9a5300" },
+  { label: "Fair", textColor: "#6d4c00" },
+  { label: "Strong", textColor: "#28613a" },
+  { label: "Very strong", textColor: "#1b5e20" },
 ];
 
 const getFriendlySignupError = (code) => {
@@ -138,6 +139,31 @@ const authCardSx = {
   py: { xs: 2.5, sm: 3.5 },
 };
 
+const authFocusVisibleSx = {
+  "&.Mui-focusVisible": {
+    outline: "3px solid #006b68",
+    outlineOffset: 3,
+  },
+};
+
+const authIconButtonSx = {
+  color: "#111",
+  "&.Mui-focusVisible": {
+    outline: "3px solid #006b68",
+    outlineOffset: 2,
+  },
+};
+
+const authLinkSx = {
+  color: "#111",
+  textDecoration: "none",
+  "&:focus-visible": {
+    outline: "3px solid #006b68",
+    outlineOffset: 3,
+    borderRadius: 1,
+  },
+};
+
 const fieldSx = {
   "& .MuiOutlinedInput-root": {
     minHeight: 54,
@@ -149,21 +175,21 @@ const fieldSx = {
       borderColor: "rgba(0,0,0,0.12)",
     },
     "&:hover fieldset": {
-      borderColor: colors.accent,
+      borderColor: "#006b68",
     },
     "&.Mui-focused fieldset": {
-      borderColor: colors.accent,
+      borderColor: "#006b68",
       borderWidth: "2px",
     },
     "&.Mui-focused": {
-      boxShadow: "0 0 0 4px rgba(89,230,219,0.16)",
+      boxShadow: "0 0 0 3px rgba(0,107,104,0.18)",
     },
   },
   "& .MuiInputLabel-root": {
     color: "rgba(0,0,0,0.62)",
   },
   "& .MuiInputLabel-root.Mui-focused": {
-    color: colors.accent,
+    color: "#006b68",
   },
   "& .MuiFormHelperText-root": {
     ml: 0.25,
@@ -171,6 +197,7 @@ const fieldSx = {
 };
 
 const googleButtonSx = {
+  ...authFocusVisibleSx,
   minHeight: 48,
   borderRadius: radius.md,
   textTransform: "none",
@@ -186,6 +213,7 @@ const googleButtonSx = {
 };
 
 const submitButtonSx = {
+  ...authFocusVisibleSx,
   minHeight: 48,
   borderRadius: radius.md,
   textTransform: "none",
@@ -429,6 +457,12 @@ function SignUpPage() {
                           ? formik.errors.firstName
                           : "Used for your personalized voice greeting."
                       }
+                      FormHelperTextProps={{
+                        role:
+                          formik.touched.firstName && formik.errors.firstName
+                            ? "alert"
+                            : undefined,
+                      }}
                       sx={fieldSx}
                     />
 
@@ -449,6 +483,12 @@ function SignUpPage() {
                       helperText={
                         formik.touched.lastName && formik.errors.lastName
                       }
+                      FormHelperTextProps={{
+                        role:
+                          formik.touched.lastName && formik.errors.lastName
+                            ? "alert"
+                            : undefined,
+                      }}
                       sx={fieldSx}
                     />
                   </Stack>
@@ -466,6 +506,12 @@ function SignUpPage() {
                     onBlur={formik.handleBlur}
                     error={formik.touched.email && Boolean(formik.errors.email)}
                     helperText={formik.touched.email && formik.errors.email}
+                    FormHelperTextProps={{
+                      role:
+                        formik.touched.email && formik.errors.email
+                          ? "alert"
+                          : undefined,
+                    }}
                     sx={fieldSx}
                   />
 
@@ -488,6 +534,12 @@ function SignUpPage() {
                       helperText={
                         formik.touched.password && formik.errors.password
                       }
+                      FormHelperTextProps={{
+                        role:
+                          formik.touched.password && formik.errors.password
+                            ? "alert"
+                            : undefined,
+                      }}
                       sx={fieldSx}
                       InputProps={{
                         endAdornment: (
@@ -499,6 +551,7 @@ function SignUpPage() {
                                 setShowPassword((previous) => !previous)
                               }
                               edge="end"
+                              sx={authIconButtonSx}
                               aria-label={
                                 showPassword ? "Hide password" : "Show password"
                               }
@@ -520,21 +573,24 @@ function SignUpPage() {
                           variant="determinate"
                           value={(strength / 5) * 100}
                           aria-label="Password strength"
+                          aria-valuetext={strengthInfo.label}
                           sx={{
                             height: 5,
                             borderRadius: 999,
                             backgroundColor: "rgba(0,0,0,0.08)",
                             "& .MuiLinearProgress-bar": {
-                              backgroundColor: strengthInfo.color,
+                              backgroundColor: strengthInfo.textColor,
                               borderRadius: 999,
                             },
                           }}
                         />
 
                         <Typography
+                          aria-live="polite"
+                          aria-atomic="true"
                           sx={{
                             mt: 0.6,
-                            color: strengthInfo.color,
+                            color: strengthInfo.textColor,
                             fontSize: "0.78rem",
                             fontWeight: 700,
                           }}
@@ -559,7 +615,7 @@ function SignUpPage() {
                                   alignItems: "center",
                                   gap: 0.45,
                                   width: { xs: "100%", sm: "48%" },
-                                  color: passed ? "#43a047" : "rgba(0,0,0,0.5)",
+                                  color: passed ? "#246b3a" : "#595959",
                                   fontSize: "0.76rem",
                                 }}
                               >
@@ -601,6 +657,13 @@ function SignUpPage() {
                       formik.touched.confirmPassword &&
                       formik.errors.confirmPassword
                     }
+                    FormHelperTextProps={{
+                      role:
+                        formik.touched.confirmPassword &&
+                        formik.errors.confirmPassword
+                          ? "alert"
+                          : undefined,
+                    }}
                     sx={fieldSx}
                     InputProps={{
                       endAdornment: (
@@ -612,6 +675,7 @@ function SignUpPage() {
                               setShowConfirmPassword((previous) => !previous)
                             }
                             edge="end"
+                            sx={authIconButtonSx}
                             aria-label={
                               showConfirmPassword
                                 ? "Hide password"
@@ -654,16 +718,14 @@ function SignUpPage() {
                 }}
               >
                 Already have an account?{" "}
-                <RouterLink
+                <Link
+                  component={RouterLink}
                   to={ROUTES.LOGIN}
-                  style={{
-                    color: "#111",
-                    fontWeight: 800,
-                    textDecoration: "none",
-                  }}
+                  underline="none"
+                  sx={{ ...authLinkSx, fontWeight: 800 }}
                 >
                   Sign in
-                </RouterLink>
+                </Link>
               </Typography>
             </Box>
           </Container>

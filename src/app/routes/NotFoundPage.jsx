@@ -1,6 +1,6 @@
 import React from "react";
 import { Box, Button, Chip, Stack, Typography } from "@mui/material";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import AnimatedPageShell from "../../shared/ui/layout/AnimatedPageShell";
 
@@ -8,13 +8,21 @@ const MotionBox = motion(Box);
 
 const NotFoundPage = () => {
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
 
   return (
     <AnimatedPageShell maxWidth="sm">
       <MotionBox
-        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        initial={
+          shouldReduceMotion
+            ? false
+            : { opacity: 0, y: 24, scale: 0.98 }
+        }
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        transition={{
+          duration: shouldReduceMotion ? 0 : 0.45,
+          ease: [0.22, 1, 0.36, 1],
+        }}
         sx={{
           textAlign: "center",
           borderRadius: 4,

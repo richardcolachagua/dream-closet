@@ -1,6 +1,6 @@
 import React from "react";
 import { Box, Stack, Typography } from "@mui/material";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { colors } from "../../../shared/ui/theme/designTokens";
 
 const steps = [
@@ -12,6 +12,7 @@ const steps = [
 
 const OnboardingProgress = ({ currentStep = 0 }) => {
   const progress = ((currentStep + 1) / steps.length) * 100;
+  const shouldReduceMotion = useReducedMotion();
 
   return (
     <Box>
@@ -43,6 +44,11 @@ const OnboardingProgress = ({ currentStep = 0 }) => {
       </Stack>
 
       <Box
+        role="progressbar"
+        aria-label="Onboarding progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
         sx={{
           height: 10,
           borderRadius: "999px",
@@ -52,9 +58,12 @@ const OnboardingProgress = ({ currentStep = 0 }) => {
         }}
       >
         <motion.div
-          initial={{ width: 0 }}
+          initial={{ width: shouldReduceMotion ? `${progress}%` : 0 }}
           animate={{ width: `${progress}%` }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          transition={{
+            duration: shouldReduceMotion ? 0 : 0.45,
+            ease: [0.22, 1, 0.36, 1],
+          }}
           style={{
             height: "100%",
             background: "linear-gradient(90deg, #59e6db 0%, #34cfc0 100%)",

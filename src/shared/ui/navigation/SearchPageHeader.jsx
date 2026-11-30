@@ -94,7 +94,18 @@ function SearchPageHeader() {
             gap: 2,
           }}
         >
-          <RouterLink to={ROUTES.HOME} style={{ display: "inline-flex" }}>
+          <Box
+            component={RouterLink}
+            to={ROUTES.HOME}
+            sx={{
+              display: "inline-flex",
+              "&:focus-visible": {
+                outline: `3px solid ${colors.accent}`,
+                outlineOffset: 3,
+                borderRadius: 1,
+              },
+            }}
+          >
             <Box
               component="img"
               alt="Dream Closet Logo"
@@ -105,7 +116,7 @@ function SearchPageHeader() {
                 display: "block",
               }}
             />
-          </RouterLink>
+          </Box>
 
           <Stack
             direction="row"

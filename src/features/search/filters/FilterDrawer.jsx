@@ -80,6 +80,10 @@ function FilterDrawer({
       open={open}
       onClose={onClose}
       PaperProps={{
+        role: "dialog",
+        "aria-modal": true,
+        "aria-labelledby": "filter-drawer-title",
+        "aria-describedby": "filter-drawer-description",
         sx: {
           width: { xs: "100%", sm: 440 },
           bgcolor: colors.surface,
@@ -123,6 +127,7 @@ function FilterDrawer({
 
               <Box>
                 <Typography
+                  id="filter-drawer-title"
                   sx={{
                     color: colors.textPrimary,
                     fontWeight: 800,
@@ -132,6 +137,7 @@ function FilterDrawer({
                   Filters
                 </Typography>
                 <Typography
+                  id="filter-drawer-description"
                   sx={{
                     color: colors.textMuted,
                     fontSize: "0.9rem",

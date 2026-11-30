@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { reauthenticateWithCredential, signOut } from "firebase/auth";
 import { httpsCallable } from "firebase/functions";
@@ -49,6 +50,23 @@ const confirmDeletion = () => {
     target: { value: "DELETE" },
   });
 };
+
+test("labels the deletion dialog and restores focus when dismissed", async () => {
+  renderDeletionCard();
+  const trigger = screen.getByRole("button", { name: "Delete my account" });
+
+  act(() => trigger.focus());
+  fireEvent.click(trigger);
+
+  const dialog = await screen.findByRole("dialog", {
+    name: "Confirm account deletion",
+  });
+  expect(dialog).toHaveAttribute("aria-modal", "true");
+
+  fireEvent.click(screen.getByRole("button", { name: "Keep my account" }));
+
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
 
 beforeEach(() => {
   auth.currentUser = {

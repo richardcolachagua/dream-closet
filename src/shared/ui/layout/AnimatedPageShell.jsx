@@ -1,7 +1,7 @@
 import React from "react";
 import { Box, Container, CssBaseline } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import Header from "../../ui/navigation/PublicHeader";
 import Footer from "../../ui/navigation/Footer";
 import { colors, layout, spacing } from "../theme/designTokens";
@@ -23,6 +23,8 @@ const pageVariants = {
 };
 
 const AnimatedPageShell = ({ children, maxWidth = "md" }) => {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
     <ThemeProvider theme={defaultTheme}>
       <CssBaseline />
@@ -44,7 +46,7 @@ const AnimatedPageShell = ({ children, maxWidth = "md" }) => {
           <Container maxWidth={maxWidth === "page" ? layout.pageMax : maxWidth}>
             <MotionBox
               variants={pageVariants}
-              initial="hidden"
+              initial={shouldReduceMotion ? false : "hidden"}
               animate="visible"
             >
               {children}
