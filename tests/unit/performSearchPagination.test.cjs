@@ -35,7 +35,10 @@ function fixture({ a = [], b = [], filter = (x) => x } = {}) {
     },
     "../filtering/applyProductFilters": { applyProductFilters: filter },
     "../filtering/sortProducts": { sortProducts: (x) => x },
-    "../filtering/rankProducts": { rankProducts: (x) => x },
+    "../filtering/rankProducts": {
+      rankProducts: (x) => x,
+      hasPersonalizationSignals: () => false,
+    },
   };
   const sandbox = {
     module: { exports: {} },

@@ -20,7 +20,6 @@ import { ROUTES } from "../../../app/routes/routePaths";
 import { colors } from "../../../shared/ui/theme/designTokens";
 import {
   ghostButtonSx,
-  primaryButtonSx,
   secondaryButtonSx,
 } from "../../../shared/ui/theme/componentStyles";
 
@@ -164,8 +163,8 @@ function ProfileHeader() {
               <MenuItem onClick={handleLogout}>
                 <Button
                   fullWidth
-                  variant="contained"
-                  sx={{ ...primaryButtonSx, minHeight: 42 }}
+                  variant="outlined"
+                  sx={{ ...secondaryButtonSx, minHeight: 42 }}
                 >
                   Log out
                 </Button>

@@ -424,6 +424,8 @@ function SignUpPage() {
                       }
                       helperText={
                         formik.touched.firstName && formik.errors.firstName
+                          ? formik.errors.firstName
+                          : "Used for your personalized voice greeting."
                       }
                       sx={fieldSx}
                     />

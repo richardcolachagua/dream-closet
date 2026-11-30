@@ -24,7 +24,7 @@ function PersonalizationSection() {
               mb: 1.25,
             }}
           >
-            The more you use it, the better it gets
+            Discovery that learns from your style
           </Typography>
           <Typography
             sx={{
@@ -33,9 +33,9 @@ function PersonalizationSection() {
               maxWidth: 680,
             }}
           >
-            Onboarding preferences, saved searches, and favorite items create
-            the foundation for smarter recommendations and more relevant
-            discovery over time.
+            Your style profile and saved activity can influence how relevant
+            search matches are ordered. They never hide other products, and you
+            stay in control of your search.
           </Typography>
         </Box>
       </Grid>

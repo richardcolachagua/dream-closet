@@ -27,6 +27,10 @@ import { useAuth } from "../../auth/AuthContext";
 import { ROUTES } from "../../../app/routes/routePaths";
 import ProfileHeader from "../components/ProfileHeader";
 import Footer from "../../../shared/ui/navigation/Footer";
+import {
+  primaryButtonSx,
+  secondaryButtonSx,
+} from "../../../shared/ui/theme/componentStyles";
 import GenderStep from "../../onboarding/components/GenderStep";
 import CategoryStep from "../../onboarding/components/CategoryStep";
 import BrandStep from "../../onboarding/components/BrandStep";
@@ -65,6 +69,26 @@ const panel = {
   bgcolor: "white",
   color: "black",
   borderRadius: 3,
+};
+const profileButtonLayoutSx = {
+  alignSelf: { xs: "stretch", sm: "flex-start" },
+  "&.Mui-focusVisible": {
+    outline: `3px solid ${colors.accent}`,
+    outlineOffset: 3,
+  },
+};
+const profilePrimaryButtonSx = {
+  ...primaryButtonSx,
+  ...profileButtonLayoutSx,
+  "&.Mui-disabled": {
+    bgcolor: colors.surface2,
+    color: colors.textMuted,
+    border: `1px solid ${colors.border}`,
+  },
+};
+const profileSecondaryButtonSx = {
+  ...secondaryButtonSx,
+  ...profileButtonLayoutSx,
 };
 
 function ProfileEditor({ user, profile }) {
@@ -191,7 +215,13 @@ function ProfileEditor({ user, profile }) {
       onBlur={formik.handleBlur}
       disabled={formik.isSubmitting}
       error={Boolean(formik.touched[name] && formik.errors[name])}
-      helperText={formik.touched[name] && formik.errors[name]}
+      helperText={
+        formik.touched[name] && formik.errors[name]
+          ? formik.errors[name]
+          : name === "firstName"
+            ? "Used for your personalized voice greeting."
+            : undefined
+      }
       autoComplete={
         name === "currentPassword"
           ? "current-password"
@@ -225,7 +255,9 @@ function ProfileEditor({ user, profile }) {
   return (
     <Stack spacing={4}>
       <Typography variant="h3">
-        Welcome, {fallbackFirstName || "there"}
+        {fallbackFirstName
+          ? `Welcome, ${fallbackFirstName}`
+          : "Complete your profile"}
       </Typography>
       {notice && <Alert severity={notice.severity}>{notice.text}</Alert>}
       <Box
@@ -236,6 +268,12 @@ function ProfileEditor({ user, profile }) {
       >
         <Stack spacing={2}>
           <Typography variant="h5">Update your profile</Typography>
+          {!fallbackFirstName && (
+            <Alert severity="info">
+              Add your first name to hear a personalized greeting on the search
+              page.
+            </Alert>
+          )}
           {field("firstName", "First name")}
           {field("lastName", "Last name")}
           <TextField
@@ -261,6 +299,7 @@ function ProfileEditor({ user, profile }) {
             type="submit"
             variant="contained"
             disabled={formik.isSubmitting}
+            sx={profilePrimaryButtonSx}
           >
             {formik.isSubmitting ? "Saving..." : "Save profile"}
           </Button>
@@ -270,7 +309,11 @@ function ProfileEditor({ user, profile }) {
         <Typography variant="h5" gutterBottom>
           Account settings
         </Typography>
-        <Button variant="outlined" onClick={() => navigate(ROUTES.SETTINGS)}>
+        <Button
+          variant="outlined"
+          onClick={() => navigate(ROUTES.SETTINGS)}
+          sx={profileSecondaryButtonSx}
+        >
           Open account settings
         </Button>
       </Box>
@@ -302,6 +345,7 @@ function ProfileEditor({ user, profile }) {
           variant="contained"
           disabled={styleBusy || !gender || !categories.length}
           onClick={saveStyle}
+          sx={profilePrimaryButtonSx}
         >
           {styleBusy ? "Saving..." : "Save style preferences"}
         </Button>

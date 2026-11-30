@@ -13,6 +13,7 @@ import {
 } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ROUTES } from "../../../app/routes/routePaths";
 import PublicHeader from "../../../shared/ui/navigation/PublicHeader";
 import SearchPageHeader from "../../../shared/ui/navigation/SearchPageHeader";
 import Footer from "../../../shared/ui/navigation/Footer";
@@ -20,6 +21,7 @@ import { colors, layout } from "../../../shared/ui/theme/designTokens";
 import SearchResults from "./SearchResults";
 import SearchSortBar from "./SearchSortBar";
 import SearchQuotaSummary from "./SearchQuotaSummary";
+import VoiceGreetingButton from "./VoiceGreetingButton";
 import { searchWorkspaceTheme } from "./searchWorkspaceTheme";
 import FilterDrawer from "../filters/FilterDrawer";
 import {
@@ -201,12 +203,29 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
                 Describe a piece, explore the matches, and make it yours.
               </Typography>
             </Box>
+            {registered && (
+              <VoiceGreetingButton
+                name={profile?.firstName || user.displayName}
+                onAddName={() => navigate(ROUTES.PROFILE)}
+              />
+            )}
             <SearchQuotaSummary
               quota={search.quota}
               loading={search.quotaLoading}
               registered={registered}
               canRefine={Boolean(response && search.lastPayload)}
             />
+            {response?.personalization?.applied &&
+              response.personalization.sources && (
+                <Alert severity="info">
+                  {response.personalization.sources.styleProfile &&
+                  response.personalization.sources.savedActivity
+                    ? "Your style profile and saved items/searches influence relevance order; they don't filter out other matches."
+                    : response.personalization.sources.styleProfile
+                      ? "Your style profile influences relevance order; it doesn't filter out other matches."
+                      : "Your saved items and searches influence relevance order; they don't filter out other matches."}
+                </Alert>
+              )}
             <Box component="form" onSubmit={submit}>
               <Box component="fieldset" disabled={busy} sx={fieldsetSx}>
                 <Stack spacing={1.5}>

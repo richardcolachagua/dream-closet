@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import CallableSearchWorkspace from "./CallableSearchWorkspace";
 import { useCallableSearch } from "../hooks/useCallableSearch";
@@ -101,5 +101,45 @@ describe("deep link to a later results page", () => {
       );
     });
     expect(search.submit).not.toHaveBeenCalled();
+  });
+
+  test("explains that personalization influences but does not filter results", () => {
+    search = buildSearch({
+      response: {
+        results: [],
+        total: 0,
+        personalization: {
+          applied: true,
+          sources: { styleProfile: true, savedActivity: true },
+        },
+      },
+      hasSearched: true,
+      responsePayload: {
+        query: "black dress",
+        filters: {},
+        sort: "relevance",
+        page: 1,
+      },
+    });
+    useCallableSearch.mockReturnValue(search);
+
+    renderAt("/searchpage");
+
+    expect(
+      screen.getByText(/influence relevance order; they don't filter out/i),
+    ).toBeTruthy();
+  });
+
+  test("routes a user without a first name to profile setup", async () => {
+    search = buildSearch();
+    useCallableSearch.mockReturnValue(search);
+
+    renderAt("/searchpage");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add your name" }));
+
+    await waitFor(() => {
+    expect(screen.getByTestId("location").textContent).toBe("/profilepage");
+    });
   });
 });

@@ -70,20 +70,64 @@ const scoreProduct = (product, queryWords, normalizedQuery) => {
   return score + phraseBonus;
 };
 
-const rankProducts = (products = [], query = '') => {
+const personalizationScore = (product, preferences) => {
+  const preferredBrands = Array.isArray(preferences?.brands) ?
+    preferences.brands :
+    [];
+  const preferredCategories = Array.isArray(preferences?.categories) ?
+    preferences.categories :
+    [];
+  const preferredKeywords = Array.isArray(preferences?.keywords) ?
+    preferences.keywords :
+    [];
+  const productBrand = words(product?.brand);
+  const productCategories = words([
+    product?.category,
+    product?.subcategory,
+  ].flat().join(' '));
+  const productWords = words([
+    product?.title,
+    product?.name,
+    product?.brand,
+    product?.category,
+    product?.subcategory,
+  ].flat().join(' '));
+  const matches = (preferredValues, productValues) =>
+    preferredValues.some((value) =>
+      words(value).some((word) => hasMatchingWord(word, productValues)),
+    );
+
+  return Math.min(
+      4,
+      (matches(preferredBrands, productBrand) ? 2 : 0) +
+      (matches(preferredCategories, productCategories) ? 1 : 0) +
+      (matches(preferredKeywords, productWords) ? 1 : 0),
+  );
+};
+
+const hasPersonalizationSignals = (preferences) =>
+  ['brands', 'categories', 'keywords'].some((key) =>
+    Array.isArray(preferences?.[key]) && preferences[key].length > 0,
+  );
+
+const rankProducts = (products = [], query = '', preferences = null) => {
   if (!Array.isArray(products) || !products.length) return [];
 
   const normalizedQuery = words(query).join(' ');
   const queryWords = [...new Set(words(query))]
       .filter((word) => !STOP_WORDS.has(word));
+  const personalize = hasPersonalizationSignals(preferences);
 
-  if (!queryWords.length) return [...products];
+  if (!queryWords.length && !personalize) return [...products];
 
   return products
       .map((product, index) => ({
         product,
         index,
-        score: scoreProduct(product, queryWords, normalizedQuery),
+        score: (queryWords.length ?
+          scoreProduct(product, queryWords, normalizedQuery) :
+          0) * (personalize ? 5 : 1) +
+          (personalize ? personalizationScore(product, preferences) : 0),
       }))
       .sort((left, right) =>
         right.score - left.score || left.index - right.index,
@@ -91,4 +135,4 @@ const rankProducts = (products = [], query = '') => {
       .map(({product}) => product);
 };
 
-module.exports = {rankProducts};
+module.exports = {rankProducts, hasPersonalizationSignals};

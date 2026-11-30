@@ -46,3 +46,36 @@ test('query-only stop words do not change provider ordering', () => {
   const providerOrder = [{id: 'first'}, {id: 'second'}];
   assert.deepEqual(rankProducts(providerOrder, 'for the'), providerOrder);
 });
+
+test('style signals break query-relevance ties without overriding stronger intent', () => {
+  const products = [
+    {id: 'preferred', name: 'Black dress', brand: 'Aritzia', category: 'dresses'},
+    {id: 'other', name: 'Black dress', brand: 'Other', category: 'dresses'},
+    {id: 'irrelevant', name: 'White trousers', brand: 'Aritzia'},
+  ];
+
+  assert.deepEqual(
+      rankProducts(products, 'black dress', {
+        brands: ['Aritzia'],
+        categories: ['dresses'],
+        keywords: ['dress'],
+      }).map(({id}) => id),
+      ['preferred', 'other', 'irrelevant'],
+  );
+});
+
+test('explicit query relevance remains stronger than a preferred brand signal', () => {
+  const products = [
+    {id: 'preferred-brand', name: 'White trousers', brand: 'Aritzia'},
+    {id: 'query-match', name: 'Black jacket', brand: 'Other'},
+  ];
+
+  assert.deepEqual(
+      rankProducts(products, 'black jacket', {
+        brands: ['Aritzia'],
+        categories: [],
+        keywords: [],
+      }).map(({id}) => id),
+      ['query-match', 'preferred-brand'],
+  );
+});

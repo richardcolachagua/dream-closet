@@ -8,7 +8,10 @@ const {
 const {applyProductFilters} = require('../filtering/applyProductFilters');
 const {dedupeProducts} = require('../filtering/dedupeProducts');
 const {sortProducts} = require('../filtering/sortProducts');
-const {rankProducts} = require('../filtering/rankProducts');
+const {
+  rankProducts,
+  hasPersonalizationSignals,
+} = require('../filtering/rankProducts');
 const {
   isBrightDataEnabled,
   searchBrightDataProducts,
@@ -38,6 +41,7 @@ const performSearch = async ({
   page = 1,
   pageSize = 24,
   brightDataDb,
+  personalization = null,
 }) => {
   const providers = [...PROVIDERS];
   if (brightDataDb && isBrightDataEnabled()) {
@@ -85,7 +89,11 @@ const performSearch = async ({
   const normalized = calls.flatMap((call) => call.value);
   const filtered = applyProductFilters(dedupeProducts(normalized), filters);
   const sorted = sortProducts(filtered, sort);
-  const results = sort === 'relevance' ? rankProducts(sorted, query) : sorted;
+  const usePersonalization =
+    sort === 'relevance' && hasPersonalizationSignals(personalization);
+  const results = sort === 'relevance' ?
+    rankProducts(sorted, query, usePersonalization ? personalization : null) :
+    sorted;
   const sources = Object.fromEntries(providers.map((provider, index) => [
     provider.name,
     calls[index].status === 'fulfilled' ? calls[index].receivedCount : 0,
@@ -130,10 +138,21 @@ const performSearch = async ({
               'provider-default-unverified' :
           sort,
       ])),
-      combined: sort === 'relevance' ? 'local-query-match-v1' : sort,
+      combined: sort === 'relevance' ?
+        usePersonalization ? 'local-query-and-personalization-v2' : 'local-query-match-v1' :
+        sort,
     },
     sources,
     coverage,
+    ...(usePersonalization ? {
+      personalization: {
+        applied: true,
+        sources: {
+          styleProfile: Boolean(personalization.sources?.styleProfile),
+          savedActivity: Boolean(personalization.sources?.savedActivity),
+        },
+      },
+    } : {}),
   };
 };
 module.exports = {performSearch};

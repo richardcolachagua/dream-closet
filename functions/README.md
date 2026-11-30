@@ -36,3 +36,12 @@ uses it; otherwise it links to the Google Shopping listing. These marketplace
 results are not counted as direct retailer sources. Bright Data results are
 supplemental; ASOS and the existing marketplace provider remain active if
 Bright Data is disabled or unavailable.
+
+## Search personalization
+
+Registered-user searches may use onboarding categories and brands plus up to
+five recent saved items and five recent saved searches to influence relevance ordering.
+Search wording remains the primary signal, explicit sort choices are preserved,
+and personalization never filters out otherwise relevant products. Anonymous
+searches do not load profile or saved data. If personalization data cannot be
+loaded, search continues with standard relevance ranking and returns a warning.
