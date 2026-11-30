@@ -9,6 +9,8 @@ import {
   MenuItem,
   Stack,
   Toolbar,
+  Alert,
+  Snackbar,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
@@ -24,6 +26,8 @@ import { ROUTES } from "../../../app/routes/routePaths";
 
 function SearchPageHeader() {
   const [anchorElNav, setAnchorElNav] = useState(null);
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
 
   const handleOpenNavMenu = (event) => {
@@ -35,12 +39,30 @@ function SearchPageHeader() {
   };
 
   const handleLogout = async () => {
+    if (loggingOut) return;
+    setLogoutError("");
+    setLoggingOut(true);
+
     try {
       await signOut(auth);
       handleCloseNavMenu();
-      navigate(ROUTES.HOME, { replace: true });
+      navigate(ROUTES.HOME, {
+        replace: true,
+        state: {
+          accountNotice: {
+            severity: "success",
+            message: "You’ve been signed out.",
+          },
+        },
+      });
     } catch (error) {
       console.error("Logout failed", error);
+      handleCloseNavMenu();
+      setLogoutError(
+        "We couldn’t log you out. Check your connection and try again.",
+      );
+    } finally {
+      setLoggingOut(false);
     }
   };
 
@@ -51,6 +73,7 @@ function SearchPageHeader() {
   ];
 
   return (
+    <>
     <AppBar
       position="static"
       elevation={0}
@@ -104,10 +127,11 @@ function SearchPageHeader() {
 
             <Button
               onClick={handleLogout}
+              disabled={loggingOut}
               variant="outlined"
               sx={secondaryButtonSx}
             >
-              Log out
+              {loggingOut ? "Signing out..." : "Log out"}
             </Button>
           </Stack>
 
@@ -167,15 +191,30 @@ function SearchPageHeader() {
               <Button
                 fullWidth
                 variant="contained"
+                disabled={loggingOut}
                 sx={{ ...primaryButtonSx, minHeight: 42 }}
               >
-                Log out
+                {loggingOut ? "Signing out..." : "Log out"}
               </Button>
             </MenuItem>
           </Menu>
         </Toolbar>
       </Container>
     </AppBar>
+    <Snackbar
+      open={Boolean(logoutError)}
+      autoHideDuration={7000}
+      onClose={() => setLogoutError("")}
+    >
+      <Alert
+        severity="error"
+        onClose={() => setLogoutError("")}
+        sx={{ width: "100%" }}
+      >
+        {logoutError}
+      </Alert>
+    </Snackbar>
+    </>
   );
 }
 

@@ -3,7 +3,12 @@ import { Box, Stack, Typography } from "@mui/material";
 import { motion } from "framer-motion";
 import { colors } from "../../../shared/ui/theme/designTokens";
 
-const steps = ["Shopping preference", "Clothing categories", "Favorite brands"];
+const steps = [
+  "Your name",
+  "Shopping preference",
+  "Clothing categories",
+  "Favorite brands",
+];
 
 const OnboardingProgress = ({ currentStep = 0 }) => {
   const progress = ((currentStep + 1) / steps.length) * 100;

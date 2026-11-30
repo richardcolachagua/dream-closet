@@ -21,6 +21,7 @@ const STEP_PATHS = [
   ROUTES.ONBOARDING_CATEGORIES,
   ROUTES.ONBOARDING_BRANDS,
 ];
+const ONBOARDING_STEP_OFFSET = 1;
 
 function OnboardingStepEditor({ step, user, profile }) {
   const navigate = useNavigate();
@@ -132,8 +133,8 @@ function OnboardingStepEditor({ step, user, profile }) {
 
   return (
     <OnboardingLayout
-      currentStep={step}
-      stepLabel={`Step ${step + 1} of 3`}
+      currentStep={step + ONBOARDING_STEP_OFFSET}
+      stepLabel={`Step ${step + ONBOARDING_STEP_OFFSET + 1} of 4`}
       title="Build your style profile"
       subtitle="Choose your shopping preferences to help personalize Dream Closet."
       helperText={

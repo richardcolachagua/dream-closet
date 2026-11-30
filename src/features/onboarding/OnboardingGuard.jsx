@@ -23,6 +23,7 @@ export const OnboardingGuard = ({ children }) => {
     loading: onboardingLoading,
     error,
     hasProfile,
+    hasName,
   } = useOnboardingStatus();
 
   if (authLoading) {
@@ -60,11 +61,33 @@ export const OnboardingGuard = ({ children }) => {
     );
   }
 
-  const completed = isOnboardingComplete(onboarding);
+  const currentlyOnProfileStep =
+    location.pathname === ROUTES.ONBOARDING_PROFILE;
   const currentlyInOnboarding = isOnboardingRoute(location.pathname);
 
-  if (completed && currentlyInOnboarding) {
+  if (!hasName && !currentlyOnProfileStep) {
+    return (
+      <Navigate
+        to={ROUTES.ONBOARDING_PROFILE}
+        replace
+        state={{ from: currentPath }}
+      />
+    );
+  }
+
+  const completed = isOnboardingComplete(onboarding);
+
+  if (hasName && completed && currentlyInOnboarding) {
     return <Navigate to={ROUTES.SEARCH} replace />;
+  }
+
+  if (hasName && currentlyOnProfileStep) {
+    return (
+      <Navigate
+        to={completed ? ROUTES.SEARCH : getNextOnboardingPath(onboarding)}
+        replace
+      />
+    );
   }
 
   if (!completed && !currentlyInOnboarding) {

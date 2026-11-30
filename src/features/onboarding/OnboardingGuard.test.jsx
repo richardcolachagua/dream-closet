@@ -26,13 +26,18 @@ const LocationProbe = () => {
   );
 };
 
-const renderRoutes = (initialPath, onboarding, { hasProfile = true } = {}) => {
+const renderRoutes = (
+  initialPath,
+  onboarding,
+  { hasProfile = true, hasName = true } = {},
+) => {
   useAuth.mockReturnValue({ loading: false, isRegistered: true });
   useOnboardingStatus.mockReturnValue({
     onboarding,
     loading: false,
     error: null,
     hasProfile,
+    hasName,
   });
 
   return render(
@@ -41,6 +46,7 @@ const renderRoutes = (initialPath, onboarding, { hasProfile = true } = {}) => {
         {[
           "/searchpage",
           "/saved-items-and-searches",
+          "/onboarding/profile",
           "/onboarding/gender",
           "/onboarding/categories",
           "/onboarding/brands",
@@ -119,4 +125,48 @@ test("a registered user with no profile is directed to settings recovery", () =>
   );
 
   expect(screen.getByText("Settings recovery")).toBeTruthy();
+});
+
+test("a registered user without both names must complete the profile onboarding step", () => {
+  renderRoutes(
+    "/searchpage",
+    {
+      completed: true,
+      gender: "women",
+      categories: ["tops"],
+      brands: ["brand-a"],
+    },
+    { hasName: false },
+  );
+
+  expect(screen.getByText("/onboarding/profile")).toBeTruthy();
+  expect(screen.getByTestId("location").textContent).toContain(
+    '"from":"/searchpage"',
+  );
+});
+
+test("a completed user without names can remain on the required profile step", () => {
+  renderRoutes(
+    "/onboarding/profile",
+    {
+      completed: true,
+      gender: "women",
+      categories: ["tops"],
+      brands: ["brand-a"],
+    },
+    { hasName: false },
+  );
+
+  expect(screen.getByText("/onboarding/profile")).toBeTruthy();
+});
+
+test("a user with names visiting the profile step proceeds to their next step", () => {
+  renderRoutes("/onboarding/profile", {
+    completed: false,
+    gender: null,
+    categories: [],
+    brands: [],
+  });
+
+  expect(screen.getByText("/onboarding/gender")).toBeTruthy();
 });

@@ -37,6 +37,7 @@ import {
   finishAccountSignIn,
   prepareAccountSession,
 } from "../auth/profileService";
+import { markVoiceGreetingPending } from "../search/services/voiceGreetingSession";
 
 const theme = createTheme();
 
@@ -216,7 +217,8 @@ function SignUpPage() {
       : ROUTES.ONBOARDING_GENDER;
   }, [location.state]);
 
-  const persistAndRedirect = () => {
+  const persistAndRedirect = (user) => {
+    markVoiceGreetingPending(user.uid);
     navigate(redirectTarget, { replace: true });
   };
 
@@ -234,7 +236,7 @@ function SignUpPage() {
 
       await finishAccountSignIn(result.user);
 
-      persistAndRedirect();
+      persistAndRedirect(result.user);
     } catch (signupError) {
       setError(getFriendlySignupError(signupError?.code));
     } finally {
@@ -282,7 +284,7 @@ function SignUpPage() {
           lastName,
         });
 
-        persistAndRedirect();
+        persistAndRedirect(credential.user);
       } catch (signupError) {
         setError(getFriendlySignupError(signupError?.code));
       } finally {

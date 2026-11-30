@@ -26,6 +26,7 @@ import {
 function ProfileHeader() {
   const [anchorElNav, setAnchorElNav] = useState(null);
   const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
 
   const handleOpenNavMenu = (event) => {
@@ -37,13 +38,30 @@ function ProfileHeader() {
   };
 
   const handleLogout = async () => {
+    if (loggingOut) return;
+    setLogoutError("");
+    setLoggingOut(true);
+
     try {
       await signOut(auth);
       handleCloseNavMenu();
-      navigate(ROUTES.HOME, { replace: true });
+      navigate(ROUTES.HOME, {
+        replace: true,
+        state: {
+          accountNotice: {
+            severity: "success",
+            message: "You’ve been signed out.",
+          },
+        },
+      });
     } catch (error) {
       console.error("Logout failed", error);
-      setLogoutError("We couldn’t log you out. Please try again.");
+      handleCloseNavMenu();
+      setLogoutError(
+        "We couldn’t log you out. Check your connection and try again.",
+      );
+    } finally {
+      setLoggingOut(false);
     }
   };
 
@@ -108,10 +126,11 @@ function ProfileHeader() {
 
             <Button
               onClick={handleLogout}
+              disabled={loggingOut}
               variant="outlined"
               sx={secondaryButtonSx}
             >
-              Log out
+              {loggingOut ? "Signing out..." : "Log out"}
             </Button>
           </Stack>
 
@@ -170,9 +189,10 @@ function ProfileHeader() {
                 <Button
                   fullWidth
                   variant="outlined"
+                  disabled={loggingOut}
                   sx={{ ...secondaryButtonSx, minHeight: 42 }}
                 >
-                  Log out
+                  {loggingOut ? "Signing out..." : "Log out"}
                 </Button>
               </MenuItem>
             </Menu>

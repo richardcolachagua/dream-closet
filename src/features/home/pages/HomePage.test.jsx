@@ -16,10 +16,10 @@ jest.mock("../components/HowItWorksSection.jsx", () => () => null);
 jest.mock("../components/RetailerTrustSection.jsx", () => () => null);
 jest.mock("../components/PersonalizationSection.jsx", () => () => null);
 
-const renderHome = (authState) => {
+const renderHome = (authState, initialEntry = ROUTES.HOME) => {
   useAuth.mockReturnValue(authState);
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <HomePage />
     </MemoryRouter>,
   );
@@ -50,4 +50,23 @@ test("the homepage waits for restored auth state before showing account actions"
 
   expect(screen.queryByRole("link", { name: "Try a free search" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Create your account" })).toBeNull();
+});
+
+test("the homepage confirms account outcomes returned by logout and deletion", async () => {
+  renderHome(
+    { isRegistered: false, loading: false },
+    {
+      pathname: ROUTES.HOME,
+      state: {
+        accountNotice: {
+          severity: "success",
+          message: "Your account has been deleted and you’ve been signed out.",
+        },
+      },
+    },
+  );
+
+  expect(
+    await screen.findByText(/your account has been deleted/i),
+  ).toBeTruthy();
 });

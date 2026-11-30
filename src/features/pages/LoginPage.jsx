@@ -33,6 +33,7 @@ import {
   finishAccountSignIn,
   prepareAccountSession,
 } from "../auth/profileService";
+import { markVoiceGreetingPending } from "../search/services/voiceGreetingSession";
 
 const theme = createTheme();
 const MAX_ATTEMPTS = 5;
@@ -176,7 +177,8 @@ function LoginPage() {
     setAttemptState({ count: 0, lockedUntil: null });
   };
 
-  const handleRedirect = () => {
+  const handleRedirect = (user) => {
+    markVoiceGreetingPending(user.uid);
     navigate(redirectTarget, { replace: true });
   };
 
@@ -207,7 +209,7 @@ function LoginPage() {
 
         await finishAccountSignIn(credential.user);
         resetAttemptState();
-        handleRedirect();
+        handleRedirect(credential.user);
       } catch (authError) {
         registerFailure();
         setError(getFriendlyAuthError(authError?.code));
@@ -235,7 +237,7 @@ function LoginPage() {
 
       await finishAccountSignIn(result.user);
       resetAttemptState();
-      handleRedirect();
+      handleRedirect(result.user);
     } catch (authError) {
       if (
         authError?.code?.startsWith("auth/") &&

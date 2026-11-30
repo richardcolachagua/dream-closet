@@ -42,6 +42,7 @@ import {
   searchErrorMessage,
 } from "../hooks/useCallableSearch";
 import { saveItem, saveSearch } from "../../saved/savedDataService";
+import { consumeVoiceGreetingPending } from "../services/voiceGreetingSession";
 
 const fieldsetSx = { border: 0, p: 0, m: 0, minWidth: 0 };
 
@@ -57,7 +58,9 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
   const [viewMode, setViewMode] = useState("grid");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [autoGreet, setAutoGreet] = useState(false);
   const alive = useRef(false);
+  const autoGreetingChecked = useRef(false);
   const registered = !user.isAnonymous;
   const search = useCallableSearch(searchIdentity(user));
   const response = search.response;
@@ -80,6 +83,12 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
       alive.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!registered || autoGreetingChecked.current) return;
+    autoGreetingChecked.current = true;
+    setAutoGreet(consumeVoiceGreetingPending(user.uid));
+  }, [registered, user.uid]);
 
   const urlCleaned = useRef(false);
   useEffect(() => {
@@ -206,7 +215,8 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
             {registered && (
               <VoiceGreetingButton
                 name={profile?.firstName || user.displayName}
-                onAddName={() => navigate(ROUTES.PROFILE)}
+                autoSpeak={autoGreet}
+                onAddName={() => navigate(ROUTES.ONBOARDING_PROFILE)}
               />
             )}
             <SearchQuotaSummary

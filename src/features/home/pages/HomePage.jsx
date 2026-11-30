@@ -4,11 +4,12 @@ import {
   Button,
   Container,
   CssBaseline,
+  Alert,
   Stack,
   Typography,
 } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../app/routes/routePaths";
 import { useAuth } from "../../auth/AuthContext";
 import Header from "../../../shared/ui/navigation/PublicHeader.jsx";
@@ -35,6 +36,30 @@ const defaultTheme = createTheme();
 
 function HomePage() {
   const { isRegistered, loading: authLoading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [accountNotice, setAccountNotice] = React.useState(null);
+
+  React.useEffect(() => {
+    const notice = location.state?.accountNotice;
+    if (!notice) return;
+    setAccountNotice(notice);
+    navigate(
+      {
+        pathname: location.pathname,
+        search: location.search,
+        hash: location.hash,
+      },
+      { replace: true, state: null },
+    );
+  }, [
+    accountNotice,
+    location.hash,
+    location.pathname,
+    location.search,
+    location.state,
+    navigate,
+  ]);
 
   return (
     <ThemeProvider theme={defaultTheme}>
@@ -51,6 +76,27 @@ function HomePage() {
         }}
       >
         <Header />
+
+        {accountNotice?.message && (
+          <Container maxWidth={layout.pageMax} sx={{ pt: 2 }}>
+            <Alert
+              severity={accountNotice.severity || "success"}
+              onClose={() => {
+                setAccountNotice(null);
+                navigate(
+                  {
+                    pathname: location.pathname,
+                    search: location.search,
+                    hash: location.hash,
+                  },
+                  { replace: true, state: null },
+                );
+              }}
+            >
+              {accountNotice.message}
+            </Alert>
+          </Container>
+        )}
 
         <Box component="main" sx={{ flex: 1 }}>
           <Container maxWidth={layout.pageMax} sx={{ py: spacing.section }}>

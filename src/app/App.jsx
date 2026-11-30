@@ -21,6 +21,7 @@ import TermsOfServicePage from "../features/legal/pages/TermsOfServicePage";
 import OnboardingGenderPage from "../features/onboarding/pages/OnboardingGenderPage";
 import OnboardingCategoriesPage from "../features/onboarding/pages/OnboardingCategoriesPage";
 import OnboardingBrandsPage from "../features/onboarding/pages/OnboardingBrandsPage";
+import OnboardingProfilePage from "../features/onboarding/pages/OnboardingProfilePage";
 
 import { ProtectedRoute } from "../features/auth/ProtectedRoute";
 import SubscriptionGuard from "../features/pricing/components/SubscriptionGuard";
@@ -70,6 +71,16 @@ function App() {
       />
 
       {/* Onboarding routes */}
+      <Route
+        path={ROUTES.ONBOARDING_PROFILE}
+        element={
+          <ProtectedRoute>
+            <OnboardingGuard>
+              <OnboardingProfilePage />
+            </OnboardingGuard>
+          </ProtectedRoute>
+        }
+      />
       <Route
         path={ROUTES.ONBOARDING_GENDER}
         element={

@@ -79,6 +79,28 @@ function DeleteAccountCard({ recoveryMode = false }) {
     setOpen(false);
   };
 
+  const returnAfterDeletion = async () => {
+    let signOutFailed = false;
+    try {
+      await signOut(auth);
+    } catch (signOutError) {
+      console.warn("Local sign-out after deletion was skipped:", signOutError);
+      signOutFailed = true;
+    }
+
+    navigate(ROUTES.HOME, {
+      replace: true,
+      state: {
+        accountNotice: {
+          severity: signOutFailed ? "warning" : "success",
+          message: signOutFailed
+            ? "Your account deletion completed, but this browser couldn’t clear the old session. Refresh the page; if you still appear signed in, choose Log out."
+            : "Your account has been deleted and you’ve been signed out.",
+        },
+      },
+    });
+  };
+
   const reauthenticateUser = async () => {
     if (!user) {
       throw new Error("You need to be signed in to delete your account.");
@@ -141,15 +163,7 @@ function DeleteAccountCard({ recoveryMode = false }) {
           await httpsCallable(functions, "deleteAccount")({
             resumePendingDeletion: true,
           });
-          try {
-            await signOut(auth);
-          } catch (signOutError) {
-            console.warn(
-              "Local sign-out after deletion was skipped:",
-              signOutError,
-            );
-          }
-          navigate(ROUTES.HOME, { replace: true });
+          await returnAfterDeletion();
           return;
         }
       }
@@ -161,16 +175,7 @@ function DeleteAccountCard({ recoveryMode = false }) {
         await deleteAccount();
       }
 
-      try {
-        await signOut(auth);
-      } catch (signOutError) {
-        console.warn(
-          "Local sign-out after deletion was skipped:",
-          signOutError,
-        );
-      }
-
-      navigate(ROUTES.HOME, { replace: true });
+      await returnAfterDeletion();
     } catch (err) {
       console.error("Account deletion failed:", err);
       if (err?.details?.deletionPending) {
@@ -402,6 +407,12 @@ function DeleteAccountCard({ recoveryMode = false }) {
             {error ? (
               <Alert severity="error" sx={{ borderRadius: radius.md }}>
                 {error}
+              </Alert>
+            ) : null}
+            {deletionPending ? (
+              <Alert severity="warning" sx={{ borderRadius: radius.md }}>
+                Deletion is partially complete. Select Retry deletion to finish
+                removing the remaining account data.
               </Alert>
             ) : null}
           </Stack>

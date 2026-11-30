@@ -62,6 +62,36 @@ test("speaks the personalized greeting only after the user activates it", async 
   expect(screen.getByRole("button", { name: "Stop greeting" })).toBeTruthy();
 });
 
+test("automatically greets after a fresh login when requested", async () => {
+  const synthesis = configureSpeech();
+
+  render(<VoiceGreetingButton name="Richard Colachagua" autoSpeak />);
+
+  await waitFor(() => {
+    expect(synthesis.speak).toHaveBeenCalledTimes(1);
+  });
+  expect(synthesis.speak.mock.calls[0][0].text).toBe(
+    "Hello, Richard, what are we adding to your closet today?",
+  );
+  expect(screen.getByText("Welcome, Richard")).toBeTruthy();
+});
+
+test("offers manual playback when the browser blocks automatic speech", async () => {
+  const synthesis = configureSpeech();
+
+  render(<VoiceGreetingButton name="Richard" autoSpeak />);
+
+  await waitFor(() => {
+    expect(synthesis.speak).toHaveBeenCalledTimes(1);
+  });
+  synthesis.speak.mock.calls[0][0].onerror({ error: "not-allowed" });
+
+  expect(
+    await screen.findByText(/blocked automatic speech/i),
+  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Hear greeting" })).toBeTruthy();
+});
+
 test("asks for a first name instead of speaking a generic greeting", () => {
   const synthesis = configureSpeech();
   const onAddName = jest.fn();
@@ -69,7 +99,7 @@ test("asks for a first name instead of speaking a generic greeting", () => {
   render(<VoiceGreetingButton onAddName={onAddName} />);
 
   expect(
-    screen.getByText(/add your first name to your profile/i),
+    screen.getByText(/add your first and last name/i),
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Hear greeting" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add your name" }));
@@ -90,7 +120,7 @@ test("reports unsupported speech playback without rendering a dead control", asy
   render(<VoiceGreetingButton name="Richard" />);
 
   const status = await screen.findByRole("status");
-  expect(status.textContent).toMatch(/isn't supported in this browser/i);
+  expect(status.textContent).toMatch(/isn’t available in this browser/i);
   expect(screen.queryByRole("button")).toBeNull();
 });
 
@@ -105,7 +135,7 @@ test("surfaces browser playback failures", async () => {
 
   await waitFor(() => {
     expect(screen.getByRole("alert").textContent).toMatch(
-      /playback couldn't start/i,
+      /voice playback couldn’t start/i,
     );
   });
 });
