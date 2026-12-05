@@ -2,7 +2,12 @@ import React from "react";
 import "@testing-library/jest-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { reauthenticateWithCredential, signOut } from "firebase/auth";
+import {
+  GoogleAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  signOut,
+} from "firebase/auth";
 import { httpsCallable } from "firebase/functions";
 import { auth } from "../../../backend/firebase/firebase";
 import DeleteAccountCard from "./DeleteAccountCard";
@@ -76,6 +81,7 @@ beforeEach(() => {
     getIdToken: jest.fn().mockResolvedValue("token"),
   };
   reauthenticateWithCredential.mockResolvedValue(undefined);
+  reauthenticateWithPopup.mockResolvedValue(undefined);
   signOut.mockResolvedValue(undefined);
   httpsCallable.mockReset();
 });
@@ -96,6 +102,65 @@ test("confirms successful deletion and sign-out", async () => {
   expect(deleteAccount).toHaveBeenCalledTimes(1);
 });
 
+test("reauthenticates Google accounts before calling deletion", async () => {
+  const user = {
+    uid: "google-user",
+    providerData: [{ providerId: "google.com" }],
+    getIdToken: jest.fn().mockResolvedValue("fresh-token"),
+  };
+  auth.currentUser = user;
+  const deleteAccount = jest.fn().mockResolvedValue(undefined);
+  httpsCallable.mockReturnValue(deleteAccount);
+  renderDeletionCard();
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+  fireEvent.change(screen.getByLabelText(/type "delete" to confirm/i), {
+    target: { value: "DELETE" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+
+  await waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
+  expect(reauthenticateWithPopup).toHaveBeenCalledWith(
+    user,
+    expect.any(GoogleAuthProvider),
+  );
+  expect(user.getIdToken).toHaveBeenCalledWith(true);
+});
+
+test.each([
+  [
+    "unsupported provider",
+    {
+      uid: "github-user",
+      isAnonymous: false,
+      providerData: [{ providerId: "github.com" }],
+    },
+    /does not support account deletion/i,
+  ],
+  [
+    "anonymous provider",
+    {
+      uid: "anonymous-user",
+      isAnonymous: true,
+      providerData: [{ providerId: "anonymous" }],
+    },
+    /anonymous accounts cannot be deleted here/i,
+  ],
+])("%s is clearly blocked in the deletion UI", (_label, user, message) => {
+  auth.currentUser = user;
+  renderDeletionCard();
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+  fireEvent.change(screen.getByLabelText(/type "delete" to confirm/i), {
+    target: { value: "DELETE" },
+  });
+
+  expect(
+    screen.getAllByRole("alert").some((alert) => message.test(alert.textContent)),
+  ).toBe(true);
+  expect(screen.getByRole("button", { name: "Delete account" })).toBeDisabled();
+});
+
 test("explains partial deletion and offers a retry", async () => {
   const partialFailure = new Error("Some records could not be removed.");
   partialFailure.details = { deletionPending: true };
@@ -110,7 +175,7 @@ test("explains partial deletion and offers a retry", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
 
   expect(
-    await screen.findByText(/deletion is partially complete/i),
+    await screen.findByText(/deletion is in progress or partially complete/i),
   ).toBeTruthy();
   expect(screen.getByRole("button", { name: "Retry deletion" })).toBeTruthy();
 

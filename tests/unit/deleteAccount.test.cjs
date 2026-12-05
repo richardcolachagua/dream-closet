@@ -72,6 +72,10 @@ const fixture = (options = {}) => {
       callback({
         get: (reference) => reference.get(),
         set: (_reference, value) => {
+          if (value.status === 'complete' && options.completionFailureCount > 0) {
+            options.completionFailureCount -= 1;
+            throw new Error('Firestore unavailable');
+          }
           deletionData = {...deletionData, ...value};
         },
       }),
@@ -137,7 +141,7 @@ const fixture = (options = {}) => {
 
 const createStripe = () => {
   const calls = [];
-  let subscriptionStatus = 'active';
+  const subscriptionStatuses = new Map([['sub_alice', 'active']]);
   let customerDeleted = false;
   const stripe = {
     customers: {
@@ -161,18 +165,24 @@ const createStripe = () => {
     },
     subscriptions: {
       list: async () => ({
-        data: [{id: 'sub_alice', status: subscriptionStatus}],
+        data: [{
+          id: 'sub_alice',
+          status: subscriptionStatuses.get('sub_alice'),
+        }],
         has_more: false,
       }),
-      retrieve: async (id) => ({
-        id,
-        customer: 'cus_alice',
-        status: subscriptionStatus,
-      }),
+      retrieve: async (id) => {
+        if (!subscriptionStatuses.has(id)) subscriptionStatuses.set(id, 'active');
+        return {
+          id,
+          customer: 'cus_alice',
+          status: subscriptionStatuses.get(id),
+        };
+      },
       cancel: async (id) => {
         calls.push(['subscription.cancel', id]);
-        subscriptionStatus = 'canceled';
-        return {id, status: subscriptionStatus};
+        subscriptionStatuses.set(id, 'canceled');
+        return {id, status: subscriptionStatuses.get(id)};
       },
     },
   };
@@ -180,7 +190,7 @@ const createStripe = () => {
     stripe,
     calls,
     get subscriptionStatus() {
-      return subscriptionStatus;
+      return subscriptionStatuses.get('sub_alice');
     },
   };
 };
@@ -213,6 +223,23 @@ test('requires a supported registered provider and recent authentication', async
         uid: 'alice',
         token: {
           auth_time: Math.floor(now() / 1000) + 1,
+          firebase: {sign_in_provider: 'password'},
+        },
+      },
+    },
+    {
+      auth: {
+        uid: 'alice',
+        token: {
+          auth_time: Math.floor(now() / 1000) - 601,
+          firebase: {sign_in_provider: 'password'},
+        },
+      },
+    },
+    {
+      auth: {
+        uid: 'alice',
+        token: {
           firebase: {sign_in_provider: 'password'},
         },
       },
@@ -251,6 +278,29 @@ test('verifies Stripe subscription state and cancels before deleting records', a
         ['subscription.cancel', 'customer.delete'],
     );
     assert.equal(f.deletionData().status, 'complete');
+  } finally {
+    if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previousKey;
+  }
+});
+
+test('cleans up Stripe IDs stored in the legacy profile schema', async () => {
+  const stripeMock = createStripe();
+  const f = fixture({
+    userData: {
+      customerId: 'cus_legacy',
+      subscriptionId: 'sub_legacy',
+    },
+    stripe: stripeMock.stripe,
+  });
+  const previousKey = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = 'test-secret';
+  try {
+    assert.deepEqual(await f.handler({}, context), {success: true});
+    assert.ok(stripeMock.calls.some(([operation, id]) =>
+      operation === 'customer.delete' && id === 'cus_legacy'));
+    assert.ok(stripeMock.calls.some(([operation, id]) =>
+      operation === 'subscription.cancel' && id === 'sub_legacy'));
   } finally {
     if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = previousKey;
@@ -401,6 +451,68 @@ test('resume-only requests require an existing deletion tombstone', async () => 
   );
   assert.equal(f.recursiveDeletes(), 0);
   assert.equal(f.authDeletes(), 0);
+});
+
+test('only one concurrent request can execute account cleanup', async () => {
+  const stripeMock = createStripe();
+  let releaseCustomerSearch;
+  let customerSearchStarted;
+  const started = new Promise((resolve) => {
+    customerSearchStarted = resolve;
+  });
+  const blocked = new Promise((resolve) => {
+    releaseCustomerSearch = resolve;
+  });
+  const search = stripeMock.stripe.customers.search;
+  stripeMock.stripe.customers.search = async (...args) => {
+    customerSearchStarted();
+    await blocked;
+    return search(...args);
+  };
+  const f = fixture({
+    userData: {stripeCustomerId: 'cus_alice'},
+    stripe: stripeMock.stripe,
+  });
+  const previousKey = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = 'test-secret';
+  try {
+    const firstAttempt = f.handler({}, context);
+    await started;
+    await assert.rejects(
+        f.handler({resumePendingDeletion: true}, context),
+        (error) =>
+          error.code === 'aborted' &&
+          error.details?.deletionPending === true &&
+          error.details.retryAfterMs > 0,
+    );
+    releaseCustomerSearch();
+    assert.deepEqual(await firstAttempt, {success: true});
+    assert.equal(f.recursiveDeletes(), 1);
+    assert.equal(f.authDeletes(), 1);
+  } finally {
+    releaseCustomerSearch();
+    if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previousKey;
+  }
+});
+
+test('a crashed deletion attempt can be resumed after its lease expires', async () => {
+  const f = fixture({
+    deletionData: {
+      status: 'in_progress',
+      stage: 'firestore_cleanup',
+      leaseOwner: 'expired-attempt',
+      leaseUntilMs: now() - 1,
+    },
+  });
+
+  assert.deepEqual(
+      await f.handler({resumePendingDeletion: true}, context),
+      {success: true},
+  );
+  assert.equal(f.deletionData().status, 'complete');
+  assert.equal(f.deletionData().stage, 'complete');
+  assert.equal(f.authDeletes(), 1);
 });
 
 test('delayed Stripe writes cannot recreate or update a deleting profile', async () => {

@@ -421,8 +421,9 @@ function DeleteAccountCard({ recoveryMode = false }) {
             ) : null}
             {deletionPending ? (
               <Alert severity="warning" sx={{ borderRadius: radius.md }}>
-                Deletion is partially complete. Select Retry deletion to finish
-                removing the remaining account data.
+                Deletion is in progress or partially complete. Retry after the
+                current operation finishes to continue removing your account
+                data.
               </Alert>
             ) : null}
           </Stack>
