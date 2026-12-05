@@ -4,6 +4,9 @@ const {createSearchQuotaService} = require('./quota/searchQuotaService');
 const {
   createSearchExecutionService,
 } = require('./services/searchExecutionService');
+const {
+  createPersonalizationSignalsLoader,
+} = require('./services/personalizationSignals');
 const {performSearch} = require('./services/performSearch');
 const {createSearchHandlers} = require('./searchHandlers');
 
@@ -16,7 +19,12 @@ const quotaService = createSearchQuotaService({
 const executionService = createSearchExecutionService({
   db,
   quotaService,
-  performSearch: (payload) => performSearch({...payload, brightDataDb: db}),
+  loadPersonalizationSignals: createPersonalizationSignalsLoader({db}),
+  performSearch: (payload, personalization) => performSearch({
+    ...payload,
+    brightDataDb: db,
+    personalization,
+  }),
 });
 
 const handlers = createSearchHandlers({

@@ -33,6 +33,10 @@ export const useOnboardingStatus = () => {
     onboarding: isRegistered
       ? normalizeOnboarding(profile?.onboarding)
       : EMPTY_ONBOARDING,
+    hasName: Boolean(
+      String(profile?.firstName || "").trim() &&
+        String(profile?.lastName || "").trim(),
+    ),
     loading: authLoading || (isRegistered && profileLoading),
     error: isRegistered ? profileError : null,
     hasProfile: isRegistered && Boolean(profile),

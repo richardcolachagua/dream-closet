@@ -9,6 +9,8 @@ import {
   MenuItem,
   Stack,
   Toolbar,
+  Alert,
+  Snackbar,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
@@ -24,6 +26,8 @@ import { ROUTES } from "../../../app/routes/routePaths";
 
 function SearchPageHeader() {
   const [anchorElNav, setAnchorElNav] = useState(null);
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
 
   const handleOpenNavMenu = (event) => {
@@ -35,21 +39,41 @@ function SearchPageHeader() {
   };
 
   const handleLogout = async () => {
+    if (loggingOut) return;
+    setLogoutError("");
+    setLoggingOut(true);
+
     try {
       await signOut(auth);
       handleCloseNavMenu();
-      navigate(ROUTES.HOME, { replace: true });
+      navigate(ROUTES.HOME, {
+        replace: true,
+        state: {
+          accountNotice: {
+            severity: "success",
+            message: "You’ve been signed out.",
+          },
+        },
+      });
     } catch (error) {
       console.error("Logout failed", error);
+      handleCloseNavMenu();
+      setLogoutError(
+        "We couldn’t log you out. Check your connection and try again.",
+      );
+    } finally {
+      setLoggingOut(false);
     }
   };
 
   const navButtons = [
+    { label: "Search", to: ROUTES.SEARCH },
     { label: "Saved", to: ROUTES.SAVED },
     { label: "Profile", to: ROUTES.PROFILE },
   ];
 
   return (
+    <>
     <AppBar
       position="static"
       elevation={0}
@@ -70,7 +94,18 @@ function SearchPageHeader() {
             gap: 2,
           }}
         >
-          <RouterLink to={ROUTES.HOME} style={{ display: "inline-flex" }}>
+          <Box
+            component={RouterLink}
+            to={ROUTES.HOME}
+            sx={{
+              display: "inline-flex",
+              "&:focus-visible": {
+                outline: `3px solid ${colors.accent}`,
+                outlineOffset: 3,
+                borderRadius: 1,
+              },
+            }}
+          >
             <Box
               component="img"
               alt="Dream Closet Logo"
@@ -81,7 +116,7 @@ function SearchPageHeader() {
                 display: "block",
               }}
             />
-          </RouterLink>
+          </Box>
 
           <Stack
             direction="row"
@@ -103,10 +138,11 @@ function SearchPageHeader() {
 
             <Button
               onClick={handleLogout}
+              disabled={loggingOut}
               variant="outlined"
               sx={secondaryButtonSx}
             >
-              Log out
+              {loggingOut ? "Signing out..." : "Log out"}
             </Button>
           </Stack>
 
@@ -117,7 +153,13 @@ function SearchPageHeader() {
               aria-controls="profile-search-mobile-menu"
               aria-haspopup="true"
               onClick={handleOpenNavMenu}
-              sx={{ color: colors.textPrimary }}
+              sx={{
+                color: colors.textPrimary,
+                "&.Mui-focusVisible": {
+                  outline: `3px solid ${colors.accent}`,
+                  outlineOffset: 2,
+                },
+              }}
             >
               <MenuIcon />
             </IconButton>
@@ -160,15 +202,30 @@ function SearchPageHeader() {
               <Button
                 fullWidth
                 variant="contained"
+                disabled={loggingOut}
                 sx={{ ...primaryButtonSx, minHeight: 42 }}
               >
-                Log out
+                {loggingOut ? "Signing out..." : "Log out"}
               </Button>
             </MenuItem>
           </Menu>
         </Toolbar>
       </Container>
     </AppBar>
+    <Snackbar
+      open={Boolean(logoutError)}
+      autoHideDuration={7000}
+      onClose={() => setLogoutError("")}
+    >
+      <Alert
+        severity="error"
+        onClose={() => setLogoutError("")}
+        sx={{ width: "100%" }}
+      >
+        {logoutError}
+      </Alert>
+    </Snackbar>
+    </>
   );
 }
 

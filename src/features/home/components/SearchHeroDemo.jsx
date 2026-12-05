@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Box, Chip, Stack, Typography } from "@mui/material";
+import { useReducedMotion } from "framer-motion";
 import SearchIcon from "@mui/icons-material/Search";
 import TuneIcon from "@mui/icons-material/Tune";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
@@ -15,13 +16,16 @@ const prompts = [
 
 function SearchHeroDemo() {
   const [index, setIndex] = useState(0);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
+    if (shouldReduceMotion) return undefined;
+
     const timer = window.setInterval(() => {
       setIndex((prev) => (prev + 1) % prompts.length);
     }, 2400);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [shouldReduceMotion]);
 
   return (
     <Box sx={{ ...heroPanelSx, p: { xs: 2, md: 2.5 } }}>

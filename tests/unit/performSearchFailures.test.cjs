@@ -37,7 +37,10 @@ const fixture = ({
     "../filtering/applyProductFilters": { applyProductFilters: filter },
     "../filtering/dedupeProducts": { dedupeProducts: (items) => items },
     "../filtering/sortProducts": { sortProducts: (items) => items },
-    "../filtering/rankProducts": { rankProducts: (items) => items },
+    "../filtering/rankProducts": {
+      rankProducts: (items) => items,
+      hasPersonalizationSignals: () => false,
+    },
   };
   const sandbox = {
     module: { exports: {} },

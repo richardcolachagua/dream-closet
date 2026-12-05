@@ -6,7 +6,10 @@ const vm = require('node:vm');
 const runtime = require('../../functions/search/services/providerExecution');
 const {runProvider, requireProductArray} = runtime;
 const {buildSearchQuery} = require('../../functions/search/utils/buildSearchQuery');
-const {rankProducts} = require('../../functions/search/filtering/rankProducts');
+const {
+  rankProducts,
+  hasPersonalizationSignals,
+} = require('../../functions/search/filtering/rankProducts');
 const {mapSortForAsos, mapSortForRealtime} =
   require('../../functions/search/utils/sortMappings');
 
@@ -196,7 +199,7 @@ test('aggregation preserves partial success and emits sanitized health', async (
     '../filtering/applyProductFilters': {applyProductFilters: (items) => items},
     '../filtering/dedupeProducts': {dedupeProducts: (items) => items},
     '../filtering/sortProducts': {sortProducts: (items) => items},
-    '../filtering/rankProducts': {rankProducts},
+    '../filtering/rankProducts': {rankProducts, hasPersonalizationSignals},
     './providerExecution': runtime,
   };
   const {performSearch} = load('services/performSearch.js', deps, {
@@ -233,7 +236,7 @@ test('combined relevance ranking promotes title matches across providers', async
     '../filtering/applyProductFilters': {applyProductFilters: (items) => items},
     '../filtering/dedupeProducts': {dedupeProducts: (items) => items},
     '../filtering/sortProducts': {sortProducts: (items) => items},
-    '../filtering/rankProducts': {rankProducts},
+    '../filtering/rankProducts': {rankProducts, hasPersonalizationSignals},
     './providerExecution': runtime,
   };
   const {performSearch} = load(
@@ -247,6 +250,66 @@ test('combined relevance ranking promotes title matches across providers', async
   assert.equal(result.results[0].id, 'strong');
   assert.equal(result.results[1].id, 'weak');
   assert.equal(result.coverage.retailerSourceCount, 2);
+});
+
+test('personalized signals refine relevance order and expose their influence', async () => {
+  const dependencies = {
+    '../providers/asosProvider': {
+      searchAsos: async () => [
+        {
+          id: 'other-brand',
+          name: 'Black denim jacket',
+          brand: 'Other',
+          source: 'ASOS',
+        },
+      ],
+    },
+    '../providers/realTimeProductProvider': {
+      searchRealTimeProducts: async () => [
+        {
+          id: 'preferred-brand',
+          name: 'Black denim jacket',
+          brand: 'Aritzia',
+          source: 'Store A',
+        },
+      ],
+    },
+    '../providers/brightDataProvider': {
+      isBrightDataEnabled: () => false,
+      searchBrightDataProducts: async () => ({products: [], pending: false}),
+    },
+    '../normalization/normalizeProducts': {
+      normalizeCombinedResults: (asos, realtime) => [...asos, ...realtime],
+    },
+    '../filtering/applyProductFilters': {applyProductFilters: (items) => items},
+    '../filtering/dedupeProducts': {dedupeProducts: (items) => items},
+    '../filtering/sortProducts': {sortProducts: (items) => items},
+    '../filtering/rankProducts': {rankProducts, hasPersonalizationSignals},
+    './providerExecution': runtime,
+  };
+  const {performSearch} = load(
+      'services/performSearch.js',
+      dependencies,
+      {console: {error() {}, info() {}}},
+  );
+
+  const result = await performSearch({
+    query: 'black denim jacket',
+    personalization: {
+      brands: ['Aritzia'],
+      categories: ['outerwear'],
+      keywords: ['denim'],
+      sources: {styleProfile: true, savedActivity: true},
+    },
+  });
+
+  assert.equal(result.results.length, 2);
+  assert.equal(result.results[0].id, 'preferred-brand');
+  assert.equal(result.results[1].id, 'other-brand');
+  assert.equal(result.ordering.combined, 'local-query-and-personalization-v2');
+  assert.equal(result.personalization.applied, true);
+  assert.equal(result.personalization.sources.styleProfile, true);
+  assert.equal(result.personalization.sources.savedActivity, true);
 });
 
 test('Google Shopping cache results are aggregated and pending work is surfaced', async () => {
@@ -272,7 +335,7 @@ test('Google Shopping cache results are aggregated and pending work is surfaced'
     '../filtering/applyProductFilters': {applyProductFilters: (items) => items},
     '../filtering/dedupeProducts': {dedupeProducts: (items) => items},
     '../filtering/sortProducts': {sortProducts: (items) => items},
-    '../filtering/rankProducts': {rankProducts},
+    '../filtering/rankProducts': {rankProducts, hasPersonalizationSignals},
     './providerExecution': runtime,
   };
   const {performSearch} = load(

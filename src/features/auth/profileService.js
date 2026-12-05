@@ -27,10 +27,10 @@ export const ensureUserProfile = async (user, names = {}) => {
     .split(/\s+/)
     .filter(Boolean);
 
-  const firstName = normalizeName(names.firstName ?? displayNames[0] ?? "");
+  const firstName = normalizeName(names.firstName || displayNames[0] || "");
 
   const lastName = normalizeName(
-    names.lastName ?? displayNames.slice(1).join(" "),
+    names.lastName || displayNames.slice(1).join(" "),
   );
 
   const userRef = doc(db, "users", user.uid);
@@ -39,7 +39,27 @@ export const ensureUserProfile = async (user, names = {}) => {
     const snapshot = await transaction.get(userRef);
 
     if (snapshot.exists()) {
-      return snapshot.data();
+      const existing = snapshot.data();
+      const missingNames = {};
+
+      if (!normalizeName(existing.firstName) && firstName) {
+        missingNames.firstName = firstName;
+      }
+
+      if (!normalizeName(existing.lastName) && lastName) {
+        missingNames.lastName = lastName;
+      }
+
+      if (Object.keys(missingNames).length) {
+        const updates = {
+          ...missingNames,
+          updatedAt: serverTimestamp(),
+        };
+        transaction.update(userRef, updates);
+        return {...existing, ...updates};
+      }
+
+      return existing;
     }
 
     transaction.set(userRef, {

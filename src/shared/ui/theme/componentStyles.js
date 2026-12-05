@@ -1,6 +1,14 @@
 import { buttonHeights, colors, radius, shadows } from "./designTokens";
 
+const focusVisibleSx = {
+  "&.Mui-focusVisible": {
+    outline: `3px solid ${colors.accent}`,
+    outlineOffset: 3,
+  },
+};
+
 export const primaryButtonSx = {
+  ...focusVisibleSx,
   minHeight: buttonHeights.lg,
   px: 3,
   borderRadius: radius.md,
@@ -14,9 +22,16 @@ export const primaryButtonSx = {
     bgcolor: colors.accentHover,
     boxShadow: "none",
   },
+  "&.Mui-disabled": {
+    bgcolor: colors.surface2,
+    color: colors.textMuted,
+    border: `1px solid ${colors.border}`,
+    boxShadow: "none",
+  },
 };
 
 export const secondaryButtonSx = {
+  ...focusVisibleSx,
   minHeight: buttonHeights.lg,
   px: 3,
   borderRadius: radius.md,
@@ -30,9 +45,15 @@ export const secondaryButtonSx = {
     color: colors.accent,
     bgcolor: colors.surfaceSoft,
   },
+  "&.Mui-disabled": {
+    borderColor: colors.border,
+    color: colors.textMuted,
+    bgcolor: "transparent",
+  },
 };
 
 export const ghostButtonSx = {
+  ...focusVisibleSx,
   minHeight: buttonHeights.md,
   px: 2,
   borderRadius: radius.md,
@@ -43,6 +64,9 @@ export const ghostButtonSx = {
   "&:hover": {
     color: colors.accent,
     bgcolor: colors.surfaceSoft,
+  },
+  "&.Mui-disabled": {
+    color: colors.textMuted,
   },
 };
 

@@ -1,4 +1,4 @@
-import { runTransaction, serverTimestamp } from "firebase/firestore";
+import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 import { ensureUserProfile, finishAccountSignIn } from "./profileService";
 
@@ -26,12 +26,19 @@ const user = {
 let transaction;
 beforeEach(() => {
   jest.clearAllMocks();
-  transaction = { get: jest.fn(), set: jest.fn() };
+  doc.mockReturnValue("profile-reference");
+  serverTimestamp.mockReturnValue("server-timestamp");
+  transaction = {
+    get: jest.fn(),
+    set: jest.fn(),
+    update: jest.fn(),
+  };
   runTransaction.mockImplementation((_db, callback) => callback(transaction));
 });
 test("returning user preferences and subscription are returned without writes", async () => {
   const existing = {
     firstName: "Existing",
+    lastName: "User",
     preferences: { emailNotifications: true },
     onboarding: { completed: true },
     subscription: { status: "active" },
@@ -45,6 +52,43 @@ test("returning user preferences and subscription are returned without writes", 
     existing,
   );
   expect(transaction.set).not.toHaveBeenCalled();
+  expect(transaction.update).not.toHaveBeenCalled();
+});
+test("existing profiles backfill missing names from the Auth display name", async () => {
+  const existing = {
+    firstName: "",
+    lastName: "",
+    email: user.email,
+    preferences: { emailNotifications: false },
+  };
+  transaction.get.mockResolvedValue({
+    exists: () => true,
+    data: () => existing,
+  });
+
+  const profile = await ensureUserProfile(user);
+
+  expect(transaction.update).toHaveBeenCalledWith("profile-reference", {
+    firstName: "Alice",
+    lastName: "Example",
+    updatedAt: "server-timestamp",
+  });
+  expect(profile.firstName).toBe("Alice");
+  expect(profile.lastName).toBe("Example");
+});
+test("backfilling never overwrites an existing first name", async () => {
+  transaction.get.mockResolvedValue({
+    exists: () => true,
+    data: () => ({ firstName: "Preferred", lastName: "" }),
+  });
+
+  const profile = await ensureUserProfile(user);
+
+  expect(transaction.update).toHaveBeenCalledWith("profile-reference", {
+    lastName: "Example",
+    updatedAt: "server-timestamp",
+  });
+  expect(profile.firstName).toBe("Preferred");
 });
 test("first-time Google and email initialization use the same field structure", async () => {
   transaction.get.mockResolvedValue({ exists: () => false });

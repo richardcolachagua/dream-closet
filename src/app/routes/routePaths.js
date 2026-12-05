@@ -23,6 +23,7 @@ export const ROUTES = {
   NOT_FOUND: "/notfound",
 
   ONBOARDING_ROOT: "/onboarding",
+  ONBOARDING_PROFILE: "/onboarding/profile",
   ONBOARDING_GENDER: "/onboarding/gender",
   ONBOARDING_CATEGORIES: "/onboarding/categories",
   ONBOARDING_BRANDS: "/onboarding/brands",

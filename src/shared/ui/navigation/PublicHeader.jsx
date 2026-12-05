@@ -4,6 +4,8 @@ import { Link as RouterLink } from "react-router-dom";
 import { ROUTES } from "../../../app/routes/routePaths";
 import { colors } from "../theme/designTokens";
 import { primaryButtonSx, secondaryButtonSx } from "../theme/componentStyles";
+import { useAuth } from "../../../features/auth/AuthContext";
+import SearchPageHeader from "./SearchPageHeader";
 
 const actionButtonSx = {
   minHeight: 44,
@@ -16,6 +18,12 @@ const actionButtonSx = {
 };
 
 function PublicHeader() {
+  const { isRegistered, loading } = useAuth();
+
+  if (isRegistered) {
+    return <SearchPageHeader />;
+  }
+
   return (
     <AppBar
       position="static"
@@ -37,7 +45,18 @@ function PublicHeader() {
             gap: 2,
           }}
         >
-          <RouterLink to={ROUTES.HOME} style={{ display: "inline-flex" }}>
+          <Box
+            component={RouterLink}
+            to={ROUTES.HOME}
+            sx={{
+              display: "inline-flex",
+              "&:focus-visible": {
+                outline: `3px solid ${colors.accent}`,
+                outlineOffset: 3,
+                borderRadius: 1,
+              },
+            }}
+          >
             <Box
               component="img"
               alt="Dream Closet Logo"
@@ -48,33 +67,35 @@ function PublicHeader() {
                 display: "block",
               }}
             />
-          </RouterLink>
+          </Box>
 
-          <Stack direction="row" spacing={1.25} alignItems="center">
-            <Button
-              component={RouterLink}
-              to={ROUTES.LOGIN}
-              variant="contained"
-              sx={{
-                ...primaryButtonSx,
-                ...actionButtonSx,
-              }}
-            >
-              Login
-            </Button>
+          {!loading && (
+            <Stack direction="row" spacing={1.25} alignItems="center">
+              <Button
+                component={RouterLink}
+                to={ROUTES.LOGIN}
+                variant="contained"
+                sx={{
+                  ...primaryButtonSx,
+                  ...actionButtonSx,
+                }}
+              >
+                Login
+              </Button>
 
-            <Button
-              component={RouterLink}
-              to={ROUTES.SIGNUP}
-              variant="outlined"
-              sx={{
-                ...secondaryButtonSx,
-                ...actionButtonSx,
-              }}
-            >
-              Sign Up
-            </Button>
-          </Stack>
+              <Button
+                component={RouterLink}
+                to={ROUTES.SIGNUP}
+                variant="outlined"
+                sx={{
+                  ...secondaryButtonSx,
+                  ...actionButtonSx,
+                }}
+              >
+                Sign Up
+              </Button>
+            </Stack>
+          )}
         </Toolbar>
       </Container>
     </AppBar>

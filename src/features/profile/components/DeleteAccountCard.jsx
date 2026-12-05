@@ -25,6 +25,7 @@ import {
 import { auth, functions } from "../../../backend/firebase/firebase";
 import { ROUTES } from "../../../app/routes/routePaths";
 import { colors, radius } from "../../../shared/ui/theme/designTokens";
+import { ghostButtonSx } from "../../../shared/ui/theme/componentStyles";
 
 const cardSx = {
   borderRadius: radius.xl,
@@ -76,6 +77,28 @@ function DeleteAccountCard({ recoveryMode = false }) {
   const handleClose = () => {
     if (deleting) return;
     setOpen(false);
+  };
+
+  const returnAfterDeletion = async () => {
+    let signOutFailed = false;
+    try {
+      await signOut(auth);
+    } catch (signOutError) {
+      console.warn("Local sign-out after deletion was skipped:", signOutError);
+      signOutFailed = true;
+    }
+
+    navigate(ROUTES.HOME, {
+      replace: true,
+      state: {
+        accountNotice: {
+          severity: signOutFailed ? "warning" : "success",
+          message: signOutFailed
+            ? "Your account deletion completed, but this browser couldn’t clear the old session. Refresh the page; if you still appear signed in, choose Log out."
+            : "Your account has been deleted and you’ve been signed out.",
+        },
+      },
+    });
   };
 
   const reauthenticateUser = async () => {
@@ -140,15 +163,7 @@ function DeleteAccountCard({ recoveryMode = false }) {
           await httpsCallable(functions, "deleteAccount")({
             resumePendingDeletion: true,
           });
-          try {
-            await signOut(auth);
-          } catch (signOutError) {
-            console.warn(
-              "Local sign-out after deletion was skipped:",
-              signOutError,
-            );
-          }
-          navigate(ROUTES.HOME, { replace: true });
+          await returnAfterDeletion();
           return;
         }
       }
@@ -160,16 +175,7 @@ function DeleteAccountCard({ recoveryMode = false }) {
         await deleteAccount();
       }
 
-      try {
-        await signOut(auth);
-      } catch (signOutError) {
-        console.warn(
-          "Local sign-out after deletion was skipped:",
-          signOutError,
-        );
-      }
-
-      navigate(ROUTES.HOME, { replace: true });
+      await returnAfterDeletion();
     } catch (err) {
       console.error("Account deletion failed:", err);
       if (err?.details?.deletionPending) {
@@ -254,6 +260,10 @@ function DeleteAccountCard({ recoveryMode = false }) {
                   borderColor: "#ffb8c0",
                   backgroundColor: "rgba(255,184,192,0.06)",
                 },
+                "&.Mui-focusVisible": {
+                  outline: `3px solid ${colors.accent}`,
+                  outlineOffset: 3,
+                },
               }}
             >
               Delete my account
@@ -268,6 +278,10 @@ function DeleteAccountCard({ recoveryMode = false }) {
         fullWidth
         maxWidth="sm"
         PaperProps={{
+          role: "dialog",
+          "aria-modal": true,
+          "aria-labelledby": "delete-account-dialog-title",
+          "aria-describedby": "delete-account-dialog-description",
           sx: {
             borderRadius: radius.xl,
             backgroundColor: colors.surface,
@@ -277,13 +291,19 @@ function DeleteAccountCard({ recoveryMode = false }) {
           },
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800, pb: 1.25 }}>
+        <DialogTitle
+          id="delete-account-dialog-title"
+          sx={{ fontWeight: 800, pb: 1.25 }}
+        >
           Confirm account deletion
         </DialogTitle>
 
         <DialogContent>
           <Stack spacing={2}>
-            <Typography sx={{ color: colors.textSecondary, lineHeight: 1.7 }}>
+            <Typography
+              id="delete-account-dialog-description"
+              sx={{ color: colors.textSecondary, lineHeight: 1.7 }}
+            >
               Deleting your account permanently removes:
             </Typography>
 
@@ -336,6 +356,9 @@ function DeleteAccountCard({ recoveryMode = false }) {
                     "&.Mui-focused fieldset": {
                       borderColor: colors.accent,
                     },
+                    "&.Mui-focused": {
+                      boxShadow: `0 0 0 3px ${colors.accentSoft}`,
+                    },
                   },
                   "& .MuiInputLabel-root": {
                     color: "rgba(255,255,255,0.62)",
@@ -378,6 +401,9 @@ function DeleteAccountCard({ recoveryMode = false }) {
                   "&.Mui-focused fieldset": {
                     borderColor: colors.accent,
                   },
+                  "&.Mui-focused": {
+                    boxShadow: `0 0 0 3px ${colors.accentSoft}`,
+                  },
                 },
                 "& .MuiInputLabel-root": {
                   color: "rgba(255,255,255,0.62)",
@@ -393,16 +419,34 @@ function DeleteAccountCard({ recoveryMode = false }) {
                 {error}
               </Alert>
             ) : null}
+            {deletionPending ? (
+              <Alert severity="warning" sx={{ borderRadius: radius.md }}>
+                Deletion is partially complete. Select Retry deletion to finish
+                removing the remaining account data.
+              </Alert>
+            ) : null}
           </Stack>
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, pb: 3, pt: 0 }}>
+        <DialogActions
+          sx={{
+            px: { xs: 2, sm: 3 },
+            pb: 3,
+            pt: 0,
+            gap: 1,
+            flexDirection: { xs: "column", sm: "row" },
+            alignItems: { xs: "stretch", sm: "center" },
+            "& > :not(style) ~ :not(style)": {
+              ml: { xs: 0, sm: 1 },
+            },
+          }}
+        >
           <Button
             onClick={handleClose}
             disabled={deleting}
             sx={{
-              textTransform: "none",
-              fontWeight: 700,
+              ...ghostButtonSx,
+              width: { xs: "100%", sm: "auto" },
               color: colors.textSecondary,
             }}
           >
@@ -418,13 +462,26 @@ function DeleteAccountCard({ recoveryMode = false }) {
               (usesPasswordProvider && !currentPassword)
             }
             variant="contained"
+            color="error"
             sx={{
+              minHeight: 48,
+              px: 3,
               textTransform: "none",
               fontWeight: 800,
               borderRadius: radius.md,
+              width: { xs: "100%", sm: "auto" },
               backgroundColor: "#a13544",
               "&:hover": {
                 backgroundColor: "#8b2d3a",
+              },
+              "&.Mui-focusVisible": {
+                outline: `3px solid ${colors.accent}`,
+                outlineOffset: 3,
+              },
+              "&.Mui-disabled": {
+                backgroundColor: "rgba(161,53,68,0.28)",
+                color: "rgba(255,255,255,0.55)",
+                border: "1px solid rgba(255,184,192,0.2)",
               },
             }}
           >

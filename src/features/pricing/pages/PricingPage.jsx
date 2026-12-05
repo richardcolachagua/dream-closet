@@ -9,24 +9,27 @@ import {
   ENABLE_BILLING,
   createCheckoutSession,
 } from "../services/billingService";
+import { useAuth } from "../../auth/AuthContext";
 import {
   getCurrentPlanId,
   PLAN_IDS,
   PRICING_PLANS,
 } from "../../pricing/services/pricingPlans";
 import { auth } from "../../../backend/firebase/firebase";
+import { ROUTES } from "../../../app/routes/routePaths";
 
 const PricingPage = () => {
   const [loadingPlanId, setLoadingPlanId] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
+  const { isRegistered, loading: authLoading } = useAuth();
 
   const returnTo = useMemo(() => {
     const from = location.state?.from;
     return typeof from === "string" && from.startsWith("/")
       ? from
-      : "/searchpage";
+      : ROUTES.SEARCH;
   }, [location.state]);
 
   const currentPlanId = getCurrentPlanId(auth.currentUser?.subscription);
@@ -43,8 +46,13 @@ const PricingPage = () => {
       return;
     }
 
-    if (!auth.currentUser) {
-      navigate("/signuppage", {
+    if (authLoading) {
+      setError("Please wait while we check your account, then try again.");
+      return;
+    }
+
+    if (!isRegistered) {
+      navigate(ROUTES.SIGNUP, {
         replace: true,
         state: { from: returnTo },
       });

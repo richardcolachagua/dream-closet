@@ -24,9 +24,17 @@ const canonicalize = (value) => {
 };
 const executionFingerprint = (payload) => hash(JSON.stringify(canonicalize(payload)));
 
-const createSearchExecutionService = ({db, quotaService, performSearch, clock = Date.now}) => {
+const createSearchExecutionService = ({
+  db,
+  quotaService,
+  performSearch,
+  loadPersonalizationSignals = async () => null,
+  clock = Date.now,
+}) => {
   if (!db || typeof db.runTransaction !== 'function' || !quotaService ||
-      typeof quotaService.reserveSearch !== 'function' || typeof performSearch !== 'function') {
+      typeof quotaService.reserveSearch !== 'function' ||
+      typeof performSearch !== 'function' ||
+      typeof loadPersonalizationSignals !== 'function') {
     throw new TypeError('Firestore, quota service, and search provider function are required.');
   }
 
@@ -133,12 +141,33 @@ const createSearchExecutionService = ({db, quotaService, performSearch, clock = 
     ].includes(error?.details?.reason);
     let result;
     try {
-      const providerResult = await performSearch(normalizedPayload);
+      let personalization = null;
+      let personalizationUnavailable = false;
+      if (identity.kind === 'registered') {
+        try {
+          personalization = await loadPersonalizationSignals(identity.uid);
+        } catch (error) {
+          personalizationUnavailable = true;
+          console.error('search_personalization_unavailable', {
+            code: error?.code || 'unknown',
+          });
+        }
+      }
+      const providerResult = personalization ?
+        await performSearch(normalizedPayload, personalization) :
+        await performSearch(normalizedPayload);
       if (!providerResult || typeof providerResult !== 'object' ||
           Array.isArray(providerResult) || !Array.isArray(providerResult.results)) {
         throw new Error('Search returned an invalid response.');
       }
-      result = canonicalize(providerResult);
+      const response = personalizationUnavailable ? {
+        ...providerResult,
+        warnings: [
+          ...(Array.isArray(providerResult.warnings) ? providerResult.warnings : []),
+          'Personalized ranking is temporarily unavailable; results are shown by search relevance.',
+        ],
+      } : providerResult;
+      result = canonicalize(response);
       if (Buffer.byteLength(JSON.stringify(result), 'utf8') > MAX_CACHED_RESULT_BYTES) {
         throw new Error('Search response exceeds the cache size limit.');
       }

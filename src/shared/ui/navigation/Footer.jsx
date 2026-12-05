@@ -7,6 +7,11 @@ import { colors } from "../theme/designTokens";
 const footerLinkSx = {
   textDecoration: "none",
   color: "inherit",
+  "&:focus-visible": {
+    outline: `3px solid ${colors.accent}`,
+    outlineOffset: 3,
+    borderRadius: 1,
+  },
 };
 
 const footerTextSx = {
@@ -32,6 +37,7 @@ const Footer = () => {
       component="footer"
       sx={{
         width: "100%",
+        boxSizing: "border-box",
         mt: "auto",
         borderTop: `1px solid ${colors.border}`,
         backgroundColor: colors.background,

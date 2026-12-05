@@ -13,6 +13,7 @@ import {
 } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ROUTES } from "../../../app/routes/routePaths";
 import PublicHeader from "../../../shared/ui/navigation/PublicHeader";
 import SearchPageHeader from "../../../shared/ui/navigation/SearchPageHeader";
 import Footer from "../../../shared/ui/navigation/Footer";
@@ -20,6 +21,7 @@ import { colors, layout } from "../../../shared/ui/theme/designTokens";
 import SearchResults from "./SearchResults";
 import SearchSortBar from "./SearchSortBar";
 import SearchQuotaSummary from "./SearchQuotaSummary";
+import VoiceGreetingButton from "./VoiceGreetingButton";
 import { searchWorkspaceTheme } from "./searchWorkspaceTheme";
 import FilterDrawer from "../filters/FilterDrawer";
 import {
@@ -40,6 +42,7 @@ import {
   searchErrorMessage,
 } from "../hooks/useCallableSearch";
 import { saveItem, saveSearch } from "../../saved/savedDataService";
+import { consumeVoiceGreetingPending } from "../services/voiceGreetingSession";
 
 const fieldsetSx = { border: 0, p: 0, m: 0, minWidth: 0 };
 
@@ -55,8 +58,14 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
   const [viewMode, setViewMode] = useState("grid");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [autoGreet, setAutoGreet] = useState(false);
   const alive = useRef(false);
+  const autoGreetingChecked = useRef(false);
   const registered = !user.isAnonymous;
+  const firstName =
+    String(profile?.firstName || user.displayName || "")
+      .trim()
+      .split(/\s+/)[0] || "";
   const search = useCallableSearch(searchIdentity(user));
   const response = search.response;
   const busy = search.loading;
@@ -78,6 +87,12 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
       alive.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!registered || autoGreetingChecked.current) return;
+    autoGreetingChecked.current = true;
+    setAutoGreet(consumeVoiceGreetingPending(user.uid));
+  }, [registered, user.uid]);
 
   const urlCleaned = useRef(false);
   useEffect(() => {
@@ -188,6 +203,19 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
         >
           <Stack spacing={3}>
             <Box>
+              {registered && firstName && (
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    color: colors.accent,
+                    fontWeight: 800,
+                    letterSpacing: "0.02em",
+                    mb: 0.5,
+                  }}
+                >
+                  {firstName}'s closet
+                </Typography>
+              )}
               <Typography
                 variant="h4"
                 component="h1"
@@ -201,12 +229,30 @@ export default function CallableSearchWorkspace({ user, profile = null }) {
                 Describe a piece, explore the matches, and make it yours.
               </Typography>
             </Box>
+            {registered && (
+              <VoiceGreetingButton
+                name={profile?.firstName || user.displayName}
+                autoSpeak={autoGreet}
+                onAddName={() => navigate(ROUTES.ONBOARDING_PROFILE)}
+              />
+            )}
             <SearchQuotaSummary
               quota={search.quota}
               loading={search.quotaLoading}
               registered={registered}
               canRefine={Boolean(response && search.lastPayload)}
             />
+            {response?.personalization?.applied &&
+              response.personalization.sources && (
+                <Alert severity="info">
+                  {response.personalization.sources.styleProfile &&
+                  response.personalization.sources.savedActivity
+                    ? "Your style profile and saved items/searches influence relevance order; they don't filter out other matches."
+                    : response.personalization.sources.styleProfile
+                      ? "Your style profile influences relevance order; it doesn't filter out other matches."
+                      : "Your saved items and searches influence relevance order; they don't filter out other matches."}
+                </Alert>
+              )}
             <Box component="form" onSubmit={submit}>
               <Box component="fieldset" disabled={busy} sx={fieldsetSx}>
                 <Stack spacing={1.5}>
