@@ -8,7 +8,27 @@ const {
 const {applyProductFilters} = require('../filtering/applyProductFilters');
 const {dedupeProducts} = require('../filtering/dedupeProducts');
 const {sortProducts} = require('../filtering/sortProducts');
+const {rankProducts} = require('../filtering/rankProducts');
+const {
+  isBrightDataEnabled,
+  searchBrightDataProducts,
+} = require('../providers/brightDataProvider');
 const {SEARCH_BUDGET_MS, runProvider} = require('./providerExecution');
+
+const PROVIDERS = [
+  {
+    name: 'asos',
+    label: 'ASOS',
+    search: searchAsos,
+    normalize: (items) => normalizeCombinedResults(items, []),
+  },
+  {
+    name: 'realtime',
+    label: 'Marketplace',
+    search: searchRealTimeProducts,
+    normalize: (items) => normalizeCombinedResults([], items),
+  },
+];
 
 const performSearch = async ({
   query,
@@ -17,34 +37,42 @@ const performSearch = async ({
   sort = 'relevance',
   page = 1,
   pageSize = 24,
+  brightDataDb,
 }) => {
+  const providers = [...PROVIDERS];
+  if (brightDataDb && isBrightDataEnabled()) {
+    providers.push({
+      name: 'brightdata',
+      label: 'Google Shopping',
+      search: (request) => searchBrightDataProducts({
+        ...request,
+        db: brightDataDb,
+      }),
+      normalize: (items) => items,
+    });
+  }
   const request = {query, gender, page, pageSize, sort};
   const deadlineAt = Date.now() + SEARCH_BUDGET_MS;
-  const calls = await Promise.all([
-    runProvider({
-      name: 'asos',
-      search: searchAsos,
-      request,
-      deadlineAt,
-      normalize: (items) => normalizeCombinedResults(items, []),
-    }),
-    runProvider({
-      name: 'realtime',
-      search: searchRealTimeProducts,
-      request,
-      deadlineAt,
-      normalize: (items) => normalizeCombinedResults([], items),
-    }),
-  ]);
+  const calls = await Promise.all(providers.map((provider) =>
+    runProvider({...provider, request, deadlineAt}),
+  ));
   const warnings = [];
-  const labels = ['ASOS', 'Marketplace'];
   calls.forEach((call, index) => {
     if (call.status === 'rejected') {
       // Never log the Axios error, headers, request config, or user query.
       console.error('search_provider_health', call.health);
-      warnings.push(`${labels[index]} search is temporarily unavailable.`);
+      warnings.push(
+          `${providers[index].label} search is temporarily unavailable.`,
+      );
     } else if (typeof console.info === 'function') {
       console.info('search_provider_health', call.health);
+    }
+    if (call.pending) {
+      warnings.push(
+          call.value.length ?
+            'New Google Shopping results are still being prepared.' :
+            'Google Shopping results are still being prepared; try this search again shortly.',
+      );
     }
   });
   if (calls.every((call) => call.status === 'rejected')) {
@@ -54,11 +82,29 @@ const performSearch = async ({
     error.code = 'SEARCH_ALL_PROVIDERS_FAILED';
     throw error;
   }
-  const normalized = [...calls[0].value, ...calls[1].value];
-  const results = sortProducts(
-      applyProductFilters(dedupeProducts(normalized), filters),
-      sort,
+  const normalized = calls.flatMap((call) => call.value);
+  const filtered = applyProductFilters(dedupeProducts(normalized), filters);
+  const sorted = sortProducts(filtered, sort);
+  const results = sort === 'relevance' ? rankProducts(sorted, query) : sorted;
+  const sources = Object.fromEntries(providers.map((provider, index) => [
+    provider.name,
+    calls[index].status === 'fulfilled' ? calls[index].receivedCount : 0,
+  ]));
+  const retailerSourceLabels = new Set(
+      results
+          .filter((product) => product?.linkType !== 'marketplace')
+          .map((product) => String(product?.source || '').trim().toLowerCase())
+          .filter((source) => source && source !== 'unknown'),
   );
+  const coverage = {
+    uniqueProducts: results.length,
+    retailerSourceCount: retailerSourceLabels.size,
+    providersSucceeded: calls.filter((call) => call.status === 'fulfilled').length,
+  };
+  if (typeof console.info === 'function') {
+    console.info('search_coverage', coverage);
+  }
+
   return {
     results,
     total: results.length,
@@ -74,13 +120,20 @@ const performSearch = async ({
       ),
     warnings,
     ordering: {
-      asos: sort === 'relevance' ? 'provider-default-unverified' : sort,
-      realtime: sort === 'relevance' ? 'best-match-unverified' : sort,
+      ...Object.fromEntries(providers.map((provider) => [
+        provider.name,
+        sort === 'relevance' ?
+          provider.name === 'asos' ?
+            'provider-default-unverified' :
+            provider.name === 'realtime' ?
+              'best-match-unverified' :
+              'provider-default-unverified' :
+          sort,
+      ])),
+      combined: sort === 'relevance' ? 'local-query-match-v1' : sort,
     },
-    sources: {
-      asos: calls[0].status === 'fulfilled' ? calls[0].receivedCount : 0,
-      realtime: calls[1].status === 'fulfilled' ? calls[1].receivedCount : 0,
-    },
+    sources,
+    coverage,
   };
 };
 module.exports = {performSearch};

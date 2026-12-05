@@ -16,7 +16,7 @@ const quotaService = createSearchQuotaService({
 const executionService = createSearchExecutionService({
   db,
   quotaService,
-  performSearch,
+  performSearch: (payload) => performSearch({...payload, brightDataDb: db}),
 });
 
 const handlers = createSearchHandlers({
@@ -29,6 +29,7 @@ const searchProducts = functions
       timeoutSeconds: 120,
       memory: '512MB',
       enforceAppCheck: searchAppCheckEnforced(),
+      secrets: ['BRIGHTDATA_API_KEY'],
     })
     .https.onCall(handlers.searchProducts);
 

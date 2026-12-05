@@ -49,11 +49,12 @@ const runProvider = async ({
   let timer;
   let receivedCount = 0;
   let normalizedCount = 0;
-  const health = (outcome, error) => {
+  const health = (outcome, error, pending = false) => {
     const status = error?.response?.status;
     return {
       provider: name,
       outcome,
+      pending,
       durationMs: Math.max(0, Date.now() - startedAt),
       httpStatus:
         Number.isInteger(status) && status >= 400 && status <= 599 ?
@@ -76,11 +77,13 @@ const runProvider = async ({
       }, remainingMs);
     });
     const operation = Promise.resolve().then(async () => {
+      const response = await search({
+        ...request,
+        signal: controller.signal,
+      });
+      const pending = !Array.isArray(response) && response?.pending === true;
       const raw = requireProductArray(
-          await search({
-            ...request,
-            signal: controller.signal,
-          }),
+          Array.isArray(response) ? response : response?.products,
       );
       if (controller.signal.aborted) {
         throw providerError('PROVIDER_TIMEOUT');
@@ -94,14 +97,20 @@ const runProvider = async ({
       if (raw.length && !products.length) {
         throw providerError('PROVIDER_DATA_INVALID');
       }
-      return products;
+      return {products, pending};
     });
-    const value = await Promise.race([operation, timeout]);
+    const result = await Promise.race([operation, timeout]);
+    const value = result.products;
     return {
       status: 'fulfilled',
       value,
+      pending: result.pending,
       receivedCount,
-      health: health(value.length ? 'success' : 'empty'),
+      health: health(
+          value.length ? 'success' : result.pending ? 'pending' : 'empty',
+          null,
+          result.pending,
+      ),
     };
   } catch (error) {
     return {

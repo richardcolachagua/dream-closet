@@ -32,3 +32,6 @@ exports.stripeWebhook = stripeWebhook;
 exports.deleteAccount = deleteAccount;
 exports.cleanupSearchData =
   require('./search/services/cleanupSearchData').cleanupSearchData;
+exports.refreshBrightDataSearchCache =
+  require('./search/services/refreshBrightDataSearchCache')
+      .refreshBrightDataSearchCache;

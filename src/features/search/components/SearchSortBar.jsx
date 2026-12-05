@@ -26,11 +26,14 @@ function SearchSortBar({
   total = 0,
   totalScope,
   visibleCount = 0,
+  retailerSourceCount = 0,
   viewMode = "grid",
   onViewChange,
 }) {
   const safeVisibleCount = Number.isFinite(visibleCount) ? visibleCount : 0;
   const safeTotal = Number.isFinite(total) ? total : 0;
+  const safeRetailerSourceCount =
+    Number.isFinite(retailerSourceCount) ? retailerSourceCount : 0;
 
   return (
     <Stack
@@ -68,6 +71,19 @@ function SearchSortBar({
         >
           Refine results, switch layouts, and keep exploring.
         </Typography>
+        {totalScope === "provider-window" && safeRetailerSourceCount > 0 && (
+          <Typography
+            sx={{
+              mt: 0.5,
+              color: colors.textSecondary,
+              fontSize: "0.85rem",
+            }}
+          >
+            {safeRetailerSourceCount} retailer source
+            {safeRetailerSourceCount === 1 ? "" : "s"} represented in this
+            loaded result window.
+          </Typography>
+        )}
       </Box>
 
       <Stack
