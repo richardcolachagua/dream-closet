@@ -24,3 +24,18 @@ test("onboarding rejects invalid catalog values and permits skipped brands", () 
     }),
   ).toThrow();
 });
+
+test("onboarding rejects malformed payloads and unsupported fields", () => {
+  expect(() => validateOnboarding(null)).toThrow(
+    "Onboarding data must be an object.",
+  );
+  expect(() =>
+    validateOnboarding({
+      gender: "female",
+      categories: ["Dresses"],
+      brands: [],
+      completed: true,
+      email: "not-an-onboarding-field",
+    }),
+  ).toThrow("Onboarding data contains unsupported fields.");
+});

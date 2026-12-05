@@ -74,14 +74,14 @@ test.each([
     "/onboarding/gender",
   ],
   [
-    { completed: false, gender: "women", categories: [], brands: [] },
+    { completed: false, gender: "female", categories: [], brands: [] },
     "/onboarding/categories",
   ],
   [
     {
       completed: false,
-      gender: "women",
-      categories: ["tops"],
+      gender: "female",
+      categories: ["Dresses"],
       brands: [],
     },
     "/onboarding/brands",
@@ -98,9 +98,9 @@ test.each([
 test("a completed user visiting onboarding is sent to search", () => {
   renderRoutes("/onboarding/brands", {
     completed: true,
-    gender: "women",
-    categories: ["tops"],
-    brands: ["brand-a"],
+    gender: "female",
+    categories: ["Dresses"],
+    brands: [],
   });
 
   expect(screen.getByText("/searchpage")).toBeTruthy();
@@ -109,9 +109,9 @@ test("a completed user visiting onboarding is sent to search", () => {
 test("a completed user can access protected pages", () => {
   renderRoutes("/saved-items-and-searches", {
     completed: true,
-    gender: "women",
-    categories: ["tops"],
-    brands: ["brand-a"],
+    gender: "female",
+    categories: ["Dresses"],
+    brands: [],
   });
 
   expect(screen.getByText("/saved-items-and-searches")).toBeTruthy();
@@ -132,9 +132,9 @@ test("a registered user without both names must complete the profile onboarding 
     "/searchpage",
     {
       completed: true,
-      gender: "women",
-      categories: ["tops"],
-      brands: ["brand-a"],
+      gender: "female",
+      categories: ["Dresses"],
+      brands: [],
     },
     { hasName: false },
   );
@@ -150,9 +150,9 @@ test("a completed user without names can remain on the required profile step", (
     "/onboarding/profile",
     {
       completed: true,
-      gender: "women",
-      categories: ["tops"],
-      brands: ["brand-a"],
+      gender: "female",
+      categories: ["Dresses"],
+      brands: [],
     },
     { hasName: false },
   );
@@ -169,4 +169,26 @@ test("a user with names visiting the profile step proceeds to their next step", 
   });
 
   expect(screen.getByText("/onboarding/gender")).toBeTruthy();
+});
+
+test("legacy non-canonical gender is routed back to gender selection", () => {
+  renderRoutes("/searchpage", {
+    completed: false,
+    gender: "women",
+    categories: ["Dresses"],
+    brands: [],
+  });
+
+  expect(screen.getByText("/onboarding/gender")).toBeTruthy();
+});
+
+test("malformed completed onboarding cannot bypass required steps", () => {
+  renderRoutes("/saved-items-and-searches", {
+    completed: true,
+    gender: "female",
+    categories: [],
+    brands: [],
+  });
+
+  expect(screen.getByText("/onboarding/categories")).toBeTruthy();
 });

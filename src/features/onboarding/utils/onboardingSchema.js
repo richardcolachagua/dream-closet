@@ -22,13 +22,24 @@ export const buildOnboardingState = (overrides = {}) => ({
   brands: Array.isArray(overrides.brands) ? overrides.brands : [],
   completed: overrides.completed === true,
 });
-export const validateOnboarding = (value) => {
+
+export const getOnboardingValidationError = (value) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return "Onboarding data must be an object.";
+  }
+  if (
+    Object.keys(value).some(
+      (key) => !["gender", "categories", "brands", "completed"].includes(key),
+    )
+  ) {
+    return "Onboarding data contains unsupported fields.";
+  }
   if (!["female", "male"].includes(value.gender)) {
-    throw new Error("Please select how you shop.");
+    return "Please select how you shop.";
   }
   const categories = categoriesForGender(value.gender);
   const brands = buildBrandGroupsForGender(value.gender).flatMap(
-    (g) => g.brands,
+    (group) => group.brands,
   );
   if (
     !Array.isArray(value.categories) ||
@@ -36,7 +47,7 @@ export const validateOnboarding = (value) => {
     new Set(value.categories).size !== value.categories.length ||
     value.categories.some((item) => !categories.includes(item))
   ) {
-    throw new Error("Select valid, unique categories.");
+    return "Select valid, unique categories.";
   }
   if (
     !Array.isArray(value.brands) ||
@@ -44,10 +55,21 @@ export const validateOnboarding = (value) => {
     new Set(value.brands).size !== value.brands.length ||
     value.brands.some((item) => !brands.includes(item))
   ) {
-    throw new Error("Select valid, unique brands.");
+    return "Select valid, unique brands.";
+  }
+  if (typeof value.completed !== "boolean") {
+    return "Onboarding completion status must be a boolean.";
   }
   if (value.completed && value.categories.length === 0) {
-    throw new Error("Select at least one category.");
+    return "Select at least one category.";
+  }
+  return null;
+};
+
+export const validateOnboarding = (value) => {
+  const error = getOnboardingValidationError(value);
+  if (error) {
+    throw new Error(error);
   }
   return buildOnboardingState(value);
 };
