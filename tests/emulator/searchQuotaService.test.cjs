@@ -100,6 +100,32 @@ test("simultaneous visitor searches cannot exceed three reservations", async () 
   assert.equal(quota.remaining, 0);
 });
 
+test("simultaneous Free searches cannot exceed five daily reservations", async () => {
+  const fixture = await createFixture();
+
+  const results = await Promise.allSettled(
+    Array.from({ length: 7 }, () => search(fixture)),
+  );
+  const successful = results.filter((result) => result.status === "fulfilled");
+  const rejected = results.filter((result) => result.status === "rejected");
+
+  assert.equal(successful.length, 5);
+  assert.equal(rejected.length, 2);
+  assert.ok(
+    rejected.every(
+      (result) =>
+        result.reason.code === "resource-exhausted" &&
+        result.reason.details.reason === "SEARCH_QUOTA_EXHAUSTED",
+    ),
+  );
+
+  const { quota } = await fixture.service.getSearchQuota({
+    auth: fixture.auth,
+  });
+  assert.equal(quota.used, 5);
+  assert.equal(quota.remaining, 0);
+});
+
 test("simultaneous submissions with one ID charge quota once", async () => {
   const fixture = await createFixture();
   const requestId = randomUUID();
@@ -299,6 +325,32 @@ test("Pro requests still encounter the separate abuse limit", async () => {
   const result = await search(fixture);
 
   assert.equal(result.quota.tier, "pro");
+});
+
+test("refinements and retries count toward abuse limits but not new-search quota", async () => {
+  const fixture = await createFixture();
+  const requestId = randomUUID();
+
+  await search(fixture, { requestId });
+  for (let index = 1; index < 30; index += 1) {
+    await search(fixture, {
+      requestId,
+      action: index % 2 === 0 ? "retry" : "refine",
+    });
+  }
+
+  await assert.rejects(
+    search(fixture, { requestId, action: "refine" }),
+    (error) =>
+      error.code === "resource-exhausted" &&
+      error.details.reason === "SEARCH_RATE_LIMIT",
+  );
+
+  const { quota } = await fixture.service.getSearchQuota({
+    auth: fixture.auth,
+  });
+  assert.equal(quota.used, 1);
+  assert.equal(quota.remaining, 4);
 });
 
 test("expired reservation cannot be reused for free searches", async () => {
