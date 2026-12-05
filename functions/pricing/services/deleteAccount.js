@@ -1,5 +1,6 @@
 const functions = require('firebase-functions/v1');
 const {FieldValue} = require('firebase-admin/firestore');
+const {randomUUID} = require('node:crypto');
 const {admin, db} = require('../../config/firebase');
 const createStripeClient = require('stripe');
 const {
@@ -21,6 +22,7 @@ const BILLING_STATUSES_REQUIRING_CLEANUP = new Set([
 ]);
 const MAX_AUTH_AGE_SECONDS = 10 * 60;
 const MAX_STRIPE_PAGES = 10;
+const DELETION_LEASE_MS = 10 * 60 * 1000;
 
 const verifyRecentAuthentication = (
     context,
@@ -57,14 +59,22 @@ const verifyRecentAuthentication = (
 };
 
 const getKnownStripeIds = (userData = {}) => ({
-  customerIds: [
+  customerIds: [...new Set([
     userData.stripeCustomerId,
+    userData.customerId,
     userData.subscription?.stripeCustomerId,
-  ].filter((value) => typeof value === 'string' && value),
+    userData.subscription?.customerId,
+  ].filter((value) => typeof value === 'string' && value))],
   subscriptionId:
     typeof userData.subscription?.stripeSubscriptionId === 'string' ?
       userData.subscription.stripeSubscriptionId :
-      null,
+      typeof userData.stripeSubscriptionId === 'string' ?
+        userData.stripeSubscriptionId :
+        typeof userData.subscription?.subscriptionId === 'string' ?
+          userData.subscription.subscriptionId :
+          typeof userData.subscriptionId === 'string' ?
+            userData.subscriptionId :
+            null,
 });
 
 const isMissingStripeResource = (error) =>
@@ -102,14 +112,26 @@ const createDeleteAccountHandler = ({
   logger = console,
   now = () => Date.now(),
 }) => {
-  const setStage = async (deletionRef, stage) => {
-    await deletionRef.set(
-        {
-          stage,
-          updatedAt: firestoreFieldValue.serverTimestamp(),
-        },
-        {merge: true},
-    );
+  const setStage = async (deletionRef, stage, attemptId) => {
+    await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(deletionRef);
+      const deletion = snapshot.data() || {};
+      if (
+        deletion.status !== 'in_progress' ||
+        deletion.leaseOwner !== attemptId
+      ) {
+        throw new HttpsError(
+            'aborted',
+            'Another account deletion attempt has taken over. Retry shortly.',
+            {deletionPending: true},
+        );
+      }
+      transaction.set(deletionRef, {
+        stage,
+        leaseUntilMs: now() + DELETION_LEASE_MS,
+        updatedAt: firestoreFieldValue.serverTimestamp(),
+      }, {merge: true});
+    });
   };
 
   const discoverStripeCustomers = async (stripe, uid, knownCustomerIds) => {
@@ -244,17 +266,35 @@ const createDeleteAccountHandler = ({
       verifyRecentAuthentication(context, now, HttpsError);
     }
 
+    const attemptId = randomUUID();
     const alreadyComplete = await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(deletionRef);
-      if (snapshot.exists && snapshot.data()?.status === 'complete') return true;
+      const existing = snapshot.data() || {};
+      if (existing.status === 'complete') return true;
+      if (
+        existing.status === 'in_progress' &&
+        Number.isSafeInteger(existing.leaseUntilMs) &&
+        existing.leaseUntilMs > now()
+      ) {
+        throw new HttpsError(
+            'aborted',
+            'Account deletion is already running. Retry shortly.',
+            {
+              deletionPending: true,
+              retryAfterMs: existing.leaseUntilMs - now(),
+            },
+        );
+      }
 
       transaction.set(
           deletionRef,
           {
             status: 'in_progress',
-            stage: 'started',
+            stage: existing.stage || 'started',
+            leaseOwner: attemptId,
+            leaseUntilMs: now() + DELETION_LEASE_MS,
             createdAt: snapshot.exists ?
-              snapshot.data()?.createdAt || firestoreFieldValue.serverTimestamp() :
+              existing.createdAt || firestoreFieldValue.serverTimestamp() :
               firestoreFieldValue.serverTimestamp(),
             updatedAt: firestoreFieldValue.serverTimestamp(),
           },
@@ -308,7 +348,7 @@ const createDeleteAccountHandler = ({
           }
         }
 
-        await setStage(deletionRef, 'stripe_cleanup');
+        await setStage(deletionRef, 'stripe_cleanup', attemptId);
         for (const customerId of new Set(customerIds)) {
           await cleanupStripeCustomer(stripe, uid, customerId);
         }
@@ -338,28 +378,41 @@ const createDeleteAccountHandler = ({
         }
       }
 
-      await setStage(deletionRef, 'search_cleanup');
+      await setStage(deletionRef, 'search_cleanup', attemptId);
       await createSearchDataLifecycle({db}).deleteForUid(uid);
 
-      await setStage(deletionRef, 'firestore_cleanup');
+      await setStage(deletionRef, 'firestore_cleanup', attemptId);
       await db.recursiveDelete(userRef);
 
-      await setStage(deletionRef, 'auth_cleanup');
+      await setStage(deletionRef, 'auth_cleanup', attemptId);
       try {
         await adminSdk.auth().deleteUser(uid);
       } catch (error) {
         if (error?.code !== 'auth/user-not-found') throw error;
       }
 
-      await deletionRef.set(
-          {
-            status: 'complete',
-            stage: 'complete',
-            completedAt: firestoreFieldValue.serverTimestamp(),
-            updatedAt: firestoreFieldValue.serverTimestamp(),
-          },
-          {merge: true},
-      );
+      await db.runTransaction(async (transaction) => {
+        const snapshot = await transaction.get(deletionRef);
+        const deletion = snapshot.data() || {};
+        if (
+          deletion.status !== 'in_progress' ||
+          deletion.leaseOwner !== attemptId
+        ) {
+          throw new HttpsError(
+              'aborted',
+              'Another account deletion attempt has taken over. Retry shortly.',
+              {deletionPending: true},
+          );
+        }
+        transaction.set(deletionRef, {
+          status: 'complete',
+          stage: 'complete',
+          completedAt: firestoreFieldValue.serverTimestamp(),
+          updatedAt: firestoreFieldValue.serverTimestamp(),
+          leaseOwner: null,
+          leaseUntilMs: 0,
+        }, {merge: true});
+      });
 
       return {success: true};
     } catch (error) {
@@ -368,6 +421,29 @@ const createDeleteAccountHandler = ({
         code: error?.code,
         message: error?.message,
       });
+
+      try {
+        await db.runTransaction(async (transaction) => {
+          const snapshot = await transaction.get(deletionRef);
+          const deletion = snapshot.data() || {};
+          if (
+            deletion.status === 'in_progress' &&
+            deletion.leaseOwner === attemptId
+          ) {
+            transaction.set(deletionRef, {
+              leaseOwner: null,
+              leaseUntilMs: 0,
+              updatedAt: firestoreFieldValue.serverTimestamp(),
+            }, {merge: true});
+          }
+        });
+      } catch (releaseError) {
+        logger.error('Could not release account deletion lease:', {
+          uid,
+          code: releaseError?.code,
+          message: releaseError?.message,
+        });
+      }
 
       if (error instanceof HttpsError) {
         throw new HttpsError(
@@ -385,10 +461,17 @@ const createDeleteAccountHandler = ({
   };
 };
 
-exports.deleteAccount = functions.https.onCall(
-    createDeleteAccountHandler({
-      db,
-      admin,
-    }),
-);
+exports.deleteAccount = functions
+    .runWith({
+      timeoutSeconds: 540,
+      memory: '512MB',
+    })
+    .https.onCall(
+        createDeleteAccountHandler({
+          db,
+          admin,
+        }),
+    );
 exports.createDeleteAccountHandler = createDeleteAccountHandler;
+exports.getKnownStripeIds = getKnownStripeIds;
+exports.DELETION_LEASE_MS = DELETION_LEASE_MS;
